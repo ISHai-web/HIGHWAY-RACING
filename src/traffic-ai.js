@@ -15,7 +15,7 @@ export function isLaneChangeSafe(targetLane,vehicle,vehicles,direction){
   for(const other of vehicles){
     if(other===vehicle)continue;
     const data=other.userData;
-    if(data.direction!==direction||data.lane!==targetLane)continue;
+    if(data.direction!==direction||(data.lane!==targetLane&&data.targetLane!==targetLane))continue;
     const gap=Math.abs(other.position.z-vehicle.position.z);
     const required=other.position.z<vehicle.position.z?26:20;
     if(gap<required)return false;
