@@ -10,7 +10,7 @@
   <meta name="description" content="HIGHWAY RACING — a premium 3D driving experience.">
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./src/styles.css?v=5">
+  <link rel="stylesheet" href="./src/styles.css?v=6">
   <title>HIGHWAY RACING</title>
   <script type="importmap">
     {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}
@@ -51,7 +51,7 @@
   <section id="drive-hud" class="drive-hud hidden" aria-label="Driving controls">
     <div class="hud-top">
       <div class="speed-panel"><strong id="speed-value">0</strong><span>KM/H</span></div>
-      <div class="gear-panel">GEAR <b id="gear-value">N</b><small id="distance-value">0.0 KM</small></div>
+      <div class="gear-panel">GEAR <b id="gear-value">N</b><small id="distance-value">0.0 KM</small><small>SCORE <b id="score-value">0</b></small></div>
       <button id="pause-button" class="pause-button" aria-label="Pause">Ⅱ</button>
     </div>
     <div class="drive-controls">
@@ -83,6 +83,6 @@
       <p id="notice-copy">The 3D garage is not included in this driving test yet.</p>
     </div>
   </section>
-  <script type="module" src="./src/main.js?v=14"></script>
+  <script type="module" src="./src/main.js?v=15"></script>
 </body>
 </html>
