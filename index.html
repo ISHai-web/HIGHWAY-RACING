@@ -54,6 +54,7 @@
       <div class="gear-panel">GEAR <b id="gear-value">N</b><small id="distance-value">0.0 KM</small><small>SCORE <b id="score-value">0</b></small></div>
       <button id="pause-button" class="pause-button" aria-label="Pause">Ⅱ</button>
     </div>
+    <div class="hud-tools"><button id="lights-toggle" class="hud-tool active" aria-label="Toggle headlights">LIGHTS</button><button id="camera-toggle" class="hud-tool" aria-label="Toggle cockpit camera">COCKPIT</button><button id="horn" class="hud-tool horn-tool" aria-label="Horn">HORN</button></div>
     <div class="drive-controls">
       <div class="steering-controls">
         <button id="steer-left" class="control-button steering-button" aria-label="Steer left">◀</button>
@@ -81,6 +82,15 @@
           <strong>OPEN HIGHWAY</strong>
           <small>Open roads · hills · long-distance drive</small>
         </button>
+        <button class="map-option" data-map="mountain" aria-pressed="false">
+          <span class="map-art mountain-art"><i></i><b></b><em></em></span>
+          <strong>MOUNTAIN PASS</strong>
+          <small>Alpine roads · pine forests · rocky peaks</small>
+        </button>
+      </div>
+      <div class="weather-controls">
+        <label>TIME OF DAY<select id="time-choice"><option value="day">DAYLIGHT</option><option value="night">NIGHT</option></select></label>
+        <label>WEATHER<select id="weather-choice"><option value="clear">CLEAR</option><option value="rain">RAIN</option><option value="storm">THUNDERSTORM</option></select></label>
       </div>
       <div class="map-select-actions">
         <button id="map-back" class="secondary-action">BACK</button>
@@ -113,6 +123,6 @@
 <button data-color="#087fae" style="--swatch:#087fae" aria-label="Ocean blue"></button><button data-color="#f0f1ed" style="--swatch:#f0f1ed" aria-label="Pearl white"></button><button data-color="#161b24" style="--swatch:#161b24" aria-label="Midnight black"></button><button data-color="#bd2735" style="--swatch:#bd2735" aria-label="Racing red"></button><button data-color="#d6b92c" style="--swatch:#d6b92c" aria-label="Solar yellow"></button><button data-color="#5c6c7b" style="--swatch:#5c6c7b" aria-label="Titanium grey"></button><button data-color="#24845c" style="--swatch:#24845c" aria-label="Emerald green"></button><button data-color="#684b9a" style="--swatch:#684b9a" aria-label="Royal purple"></button></div>
 <div class="garage-car-status"><span id="garage-car-price">FREE</span><small id="garage-car-owned">AVAILABLE</small></div><button id="garage-action" class="garage-buy">SELECT CAR <span>→</span></button><button id="garage-drive" class="garage-drive">DRIVE THIS CAR</button></div>
 <div class="garage-bottom"><span>DRAG / SWIPE TO ROTATE</span><span>PHOTO MODE <b>COMING SOON</b></span><span>MADE BY ASHFAQ Khan</span></div></section>
-<script type="module" src="./src/main.js?v=20"></script>
+<script type="module" src="./src/main.js?v=21"></script>
 </body>
 </html>
