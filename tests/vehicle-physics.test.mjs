@@ -40,3 +40,13 @@ test("reset returns the vehicle to a stationary neutral state",()=>{
   assert.equal(state.gear,0);
   assert.ok(state.suspension.every(v=>v===0));
 });
+
+test("high-speed steering stays within tyre grip limits",()=>{
+  const car=new VehiclePhysics();
+  for(let i=0;i<1800;i++)car.step(1/60,{throttle:true});
+  for(let i=0;i<90;i++)car.step(1/60,{throttle:true,steer:1});
+  const state=car.snapshot();
+  assert.ok(state.kmh>230,"test should reach highway speed");
+  assert.ok(Math.abs(state.yawRate)<.2,"high-speed yaw must remain calm");
+  assert.ok(Math.abs(state.lateralAcceleration)<=9.81+1e-6,"lateral force must stay within grip");
+});
