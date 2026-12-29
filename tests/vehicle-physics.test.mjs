@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { VehiclePhysics } from "../src/vehicle-physics.js";
+import { GAME_SETTINGS } from "../src/game-settings.js";
 
 test("throttle builds speed and automatic gearbox changes up",()=>{
   const car=new VehiclePhysics();
@@ -66,4 +67,28 @@ test("released steering returns the heading toward straight ahead",()=>{
   const turned=Math.abs(heading);
   for(let i=0;i<240;i++){const state=car.step(1/60,{throttle:true,steer:0,headingError:heading,laneOffset:.6});heading+=state.yawRate/60;}
   assert.ok(Math.abs(heading)<turned,"lane assist should bring the car back toward straight");
+});
+
+test("Step 1 uses the guide's exact throttle, brake and coast rates",()=>{
+  const throttleCar=new VehiclePhysics();
+  let state=throttleCar.step(1/120,{throttle:true});
+  assert.ok(Math.abs(state.longitudinalAcceleration-GAME_SETTINGS.speed.throttleAccelerationMps2)<1e-8);
+  const brakeCar=new VehiclePhysics();
+  brakeCar.speed=10;
+  state=brakeCar.step(1/120,{brake:true});
+  assert.ok(Math.abs(state.longitudinalAcceleration+GAME_SETTINGS.speed.brakeDecelerationMps2)<1e-8);
+  const coastCar=new VehiclePhysics();
+  coastCar.speed=10;
+  state=coastCar.step(1/120,{});
+  assert.ok(Math.abs(state.longitudinalAcceleration+GAME_SETTINGS.speed.coastDecelerationMps2)<1e-8);
+});
+test("Step 1 never exceeds 240 km/h or rolls backwards",()=>{
+  const car=new VehiclePhysics();
+  car.speed=car.maxSpeed;
+  const atLimit=car.step(1/60,{throttle:true});
+  assert.ok(atLimit.kmh<=GAME_SETTINGS.speed.topSpeedKmh+1e-8);
+  car.speed=.01;
+  const stopped=car.step(.05,{brake:true});
+  assert.equal(stopped.speed,0);
+  assert.ok(stopped.speed>=0);
 });
