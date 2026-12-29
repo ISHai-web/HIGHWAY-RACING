@@ -14,7 +14,7 @@ Serve this folder with any static web server. Opening `index.html` directly may 
 - Initial offline app-shell caching
 
 ## Controls and performance
-The first milestone is a menu/scene foundation, not the complete driving game. The current build includes a playable driving prototype, traffic AI, vehicle physics, and selectable Modern City and Open Highway environments. The garage and full progression systems remain planned. Three.js is loaded from jsDelivr and cached by the service worker on the first online visit.
+The first milestone is a menu/scene foundation, not the complete driving game. The current build includes a playable driving prototype, traffic AI, vehicle physics, and selectable Modern City and Open Highway environments. A premium 3D garage showroom is now included, with ten selectable vehicle silhouettes, paint colors, purchases, saved ownership and selected-car styling. The showroom uses original procedural 3D models rather than third-party branded vehicle meshes. Three.js is loaded from jsDelivr and cached by the service worker on the first online visit.
 
 ## Credits
 Made by ASHFAQ Khan.
