@@ -20,40 +20,64 @@
     <div id="loading-label">INITIALIZING EXPERIENCE · 0%</div>
     <small>CREATED BY ASHFAQ AHMED</small>
   </div>
-
-  <canvas id="world" aria-label="3D racing scene"></canvas>
+  <canvas id="world" aria-label="3D driving scene"></canvas>
   <div class="vignette"></div>
   <header class="topbar">
-    <div class="brand-mark">HR<span> / 01</span></div>
+    <div class="brand-mark">HR<span> / 02</span></div>
     <div class="top-status"><i></i> SINGLE PLAYER <b>•</b> FREE DRIVE</div>
   </header>
-
   <main class="menu-layout">
     <section class="hero">
       <p class="eyebrow">THE ROAD IS YOURS</p>
       <h1>HIGHWAY<br><em>RACING</em></h1>
       <p class="hero-copy">Own the road. Find your line.<br>Drive beyond the ordinary.</p>
       <div class="menu-actions">
-        <button class="primary-action" id="play-button"><span>▶</span> ENTER THE GAME</button>
+        <button class="primary-action" id="play-button"><span>▶</span> START FREE DRIVE</button>
         <button class="secondary-action" data-panel="garage">GARAGE <b>↗</b></button>
         <button class="secondary-action" data-panel="settings">SETTINGS <b>↗</b></button>
       </div>
-      <div class="build-note">V1.0 FOUNDATION <span>•</span> DEVELOPMENT BUILD</div>
+      <div class="build-note">V1.1 <span>•</span> PLAYABLE PROTOTYPE</div>
     </section>
   </main>
-
   <footer class="bottom-bar">
     <span>CREATED BY <b>ASHFAQ AHMED</b></span>
     <a href="https://www.tiktok.com/@ifxrich?_r=1&_t=ZS-9Cbofg7QMjq" target="_blank" rel="noopener">TIKTOK ↗</a>
     <span class="device-note">LANDSCAPE EXPERIENCE</span>
   </footer>
 
+  <section id="drive-hud" class="drive-hud hidden" aria-label="Driving controls">
+    <div class="hud-top">
+      <div class="speed-panel"><strong id="speed-value">0</strong><span>KM/H</span></div>
+      <div class="gear-panel">GEAR <b id="gear-value">N</b><small id="distance-value">0.0 KM</small></div>
+      <button id="pause-button" class="pause-button" aria-label="Pause">Ⅱ</button>
+    </div>
+    <div class="drive-controls">
+      <div class="steering-controls">
+        <button id="steer-left" class="control-button steering-button" aria-label="Steer left">◀</button>
+        <button id="steer-right" class="control-button steering-button" aria-label="Steer right">▶</button>
+      </div>
+      <div class="pedal-controls">
+        <button id="brake" class="control-button brake-button">BRAKE</button>
+        <button id="accelerator" class="control-button accel-button">ACCEL</button>
+      </div>
+    </div>
+    <div class="control-hint">HOLD TO DRIVE · WASD / ARROW KEYS ALSO WORK</div>
+  </section>
+  <section id="pause-layer" class="pause-layer hidden" role="dialog" aria-modal="true">
+    <div class="pause-card">
+      <p class="eyebrow">DRIVE PAUSED</p>
+      <h2>TAKE A BREATHER</h2>
+      <button id="resume-button" class="primary-action">RESUME DRIVE</button>
+      <button id="restart-button" class="secondary-action">RESTART DRIVE</button>
+      <button id="menu-button" class="secondary-action">MAIN MENU</button>
+    </div>
+  </section>
   <section id="notice" class="notice hidden" role="dialog" aria-modal="true" aria-labelledby="notice-title">
     <div class="notice-card">
       <button id="close-notice" class="close-button" aria-label="Close">×</button>
-      <p class="eyebrow">COMING IN THE NEXT MILESTONE</p>
+      <p class="eyebrow">COMING IN A LATER MILESTONE</p>
       <h2 id="notice-title">GARAGE</h2>
-      <p id="notice-copy">The 3D garage and vehicle selection are being built next.</p>
+      <p id="notice-copy">The 3D garage and vehicle selection are planned for a later milestone.</p>
     </div>
   </section>
   <script type="module" src="./src/main.js"></script>
