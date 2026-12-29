@@ -12,6 +12,7 @@ const gearReadout = document.querySelector("#gear-value");
 const clock = new THREE.Clock();
 
 let renderer, scene, camera, car, wheels = [], roadGroup;
+const trafficCars = [];
 let driving = false, paused = false, speed = 0, distance = 0;
 let steering = 0, steerInput = 0, throttle = false, braking = false;
 let cameraInitialized = false;
@@ -127,8 +128,9 @@ function addTraffic() {
       const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.29,.29,.16,12),mat(0x080b0f,.9,0));
       wheel.rotation.z=Math.PI/2;wheel.position.set(x,.32,z);vehicle.add(wheel);
     }
-    vehicle.position.set([-4.25,-.0,4.25][i%3],0,-65-i*85);
+    vehicle.position.set([-4.25,0,4.25][i%3],0,-65-i*85);
     scene.add(vehicle);
+    trafficCars.push(vehicle);
   }
 }
 function init() {
@@ -168,6 +170,8 @@ function startDrive(){
     }).catch(()=>{});
   }
   car.position.set(0,0,0);car.rotation.set(0,0,0);
+  roadGroup.position.z=0;
+  trafficCars.forEach((vehicle,i)=>{vehicle.position.set([-4.25,0,4.25][i%3],0,-65-i*85)});
   camera.position.set(0,4.0,8.2);
   cameraTarget.set(0,1.05,-7.5);
   cameraInitialized = false;
@@ -204,8 +208,18 @@ function update(dt){
   steering=THREE.MathUtils.damp(steering,THREE.MathUtils.clamp(target,-1,1),7,dt);
   // Convert displayed km/h to metres per second for accurate world movement.
   const move=(speed/3.6)*dt;
-  car.position.z-=move;
+  // Keep the player car near the origin and scroll the world toward it.
+  // Moving the road and traffic is what creates visible forward motion in a chase view.
   distance+=move;
+  roadGroup.position.z=distance%2200;
+  for(let i=0;i<trafficCars.length;i++){
+    const vehicle=trafficCars[i];
+    vehicle.position.z+=move*.92;
+    if(vehicle.position.z>18){
+      vehicle.position.z=-520-(i*48);
+      vehicle.position.x=[-4.25,0,4.25][(i+Math.floor(distance/520))%3];
+    }
+  }
   car.position.x=THREE.MathUtils.clamp(car.position.x+steering*(.9+speed/150)*dt,-4.65,4.65);
   car.rotation.y=THREE.MathUtils.damp(car.rotation.y,-steering*.13,5,dt);
   wheels.forEach(w=>w.rotation.x-=move*1.7);
