@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -24,14 +24,24 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Check JavaScript syntax
+      - name: Install browser test dependencies
+        run: |
+          npm install
+          npx playwright install --with-deps chromium
+      - name: Check source and physics
         run: |
           node --check src/main.js
+          node --check src/garage.js
+          node --check src/environment.js
           node --check src/vehicle-physics.js
-          node --check src/traffic-ai.js
-          node --check src/road-surface.js
-          node --check tests/game-smoke.mjs
+          node --check src/game-settings.js
           node --test tests/vehicle-physics.test.mjs tests/traffic-ai.test.mjs tests/road-surface.test.mjs
+      - name: Start local game server
+        run: |
+          python -m http.server 4173 --bind 127.0.0.1 > /tmp/highway-racing-server.log 2>&1 &
+          sleep 3
+      - name: Play through smoke test in Chromium
+        run: npm run test:smoke
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload site
@@ -42,7 +52,7 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: build
     steps:
       - name: Deploy
