@@ -50,12 +50,14 @@ export class VehiclePhysics {
     const targetSteer=clamp(input.steer||0,-1,1);
     const surfaceGrip=clamp(input.surfaceGrip??1,.55,1.05);
     const roadBumps=Array.isArray(input.roadBumps)?input.roadBumps:[0,0,0,0];
+    const headingError=Number.isFinite(input.headingError)?input.headingError:0;
+    const laneOffset=Number.isFinite(input.laneOffset)?input.laneOffset:0;
     const substeps=Math.max(1,Math.ceil(dt/(1/120)));
     const h=dt/substeps;
-    for(let n=0;n<substeps;n++)this.substep(h,throttle,brake,handbrake,targetSteer,surfaceGrip,roadBumps);
+    for(let n=0;n<substeps;n++)this.substep(h,throttle,brake,handbrake,targetSteer,surfaceGrip,roadBumps,headingError,laneOffset);
     return this.snapshot();
   }
-  substep(dt,throttle,brake,handbrake,targetSteer,surfaceGrip,roadBumps){
+  substep(dt,throttle,brake,handbrake,targetSteer,surfaceGrip,roadBumps,headingError,laneOffset){
     if(dt<=0)return;
     const v=this.speed;
     const kmh=v*3.6;
@@ -98,14 +100,19 @@ export class VehiclePhysics {
     const rearLoadShare=1-frontLoadShare;
     const axleBalance=clamp(.62*Math.sqrt(frontLoadShare/.56)+.38*Math.sqrt(rearLoadShare/.44),.82,1.08);
     const understeer=1+Math.max(0,velocity-22)*.0022;
-    const requestedYaw=velocity*Math.tan(roadWheelAngle)/(this.wheelbase*understeer);
+    const driverYaw=velocity*Math.tan(roadWheelAngle)/(this.wheelbase*understeer);
+    // Gentle lane-keeping assist: straighten heading and ease back to the nearest lane after release.
+    const assistEnabled=Math.abs(targetSteer)<.05&&velocity>2;
+    const headingCorrection=assistEnabled?clamp(-headingError*1.15,-.34,.34):0;
+    const requestedYaw=driverYaw+headingCorrection;
     const maxYaw=velocity>.5?maxLateralAcceleration*axleBalance/velocity:3.2;
     const stableYaw=clamp(requestedYaw,-maxYaw,maxYaw);
     const yawResponse=velocity>25?7.5:10.5;
     this.yawRate=damp(this.yawRate,stableYaw,yawResponse,dt);
     // Centripetal acceleration is speed multiplied by yaw rate; use it for body roll and load transfer.
     this.lateralAcceleration=clamp(this.yawRate*velocity,-maxLateralAcceleration,maxLateralAcceleration);
-    const targetLateralSpeed=clamp(this.yawRate*velocity*.075,-velocity*.18,velocity*.18);
+    const laneCorrection=assistEnabled?clamp(-laneOffset*.85,-1.8,1.8):0;
+    const targetLateralSpeed=clamp(this.yawRate*velocity*.075+laneCorrection,-velocity*.18,velocity*.18);
     this.lateralSpeed=damp(this.lateralSpeed,targetLateralSpeed,handbrake?2.8:7.5,dt);
     this.slip=clamp(Math.abs(this.lateralSpeed)/Math.max(velocity,2),0,1);
     this.bodyRoll=damp(this.bodyRoll,clamp(-this.lateralAcceleration/9.81*.075,-.095,.095),5.5,dt);
