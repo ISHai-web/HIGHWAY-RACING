@@ -157,7 +157,7 @@ function addTraffic() {
       speed:direction===1?20+Math.random()*9:19+Math.random()*10,
       cruiseSpeed:direction===1?23+Math.random()*9:21+Math.random()*9,
       decisionTimer:1+Math.random()*2,
-      brake:0
+      brake:0,brakeLights,indicatorLights
     };
     scene.add(vehicle);
     trafficCars.push(vehicle);
@@ -180,7 +180,8 @@ function updateTraffic(dt,playerSpeed){
     }
     const accel=carFollowingAcceleration(ai.speed,ai.cruiseSpeed,frontGap,leader?ai.speed-leader.speed:0);
     ai.speed=THREE.MathUtils.clamp(ai.speed+accel*dt,ai.direction===1?8:18,ai.cruiseSpeed);
-    ai.brake=accel<-1.2?1:0;\n    for(const light of ai.brakeLights)light.material.emissiveIntensity=ai.brake?2.2:.08;\n    const indicatorOn=ai.targetLane!==ai.lane&&Math.sin(clock.elapsedTime*10)>0;\n    for(const light of ai.indicatorLights)light.material.emissiveIntensity=indicatorOn?2.5:.05;
+    ai.brake=accel<-1.2?1:0;
+    for(const light of ai.brakeLights)light.material.emissiveIntensity=ai.brake?2.2:.08;\n    const indicatorOn=ai.targetLane!==ai.lane&&Math.sin(clock.elapsedTime*10)>0;\n    for(const light of ai.indicatorLights)light.material.emissiveIntensity=indicatorOn?2.5:.05;
     ai.decisionTimer-=dt;
     if(ai.direction===1&&ai.decisionTimer<=0){
       ai.decisionTimer=1.1+Math.random()*1.4;
