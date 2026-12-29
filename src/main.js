@@ -146,6 +146,29 @@ function addRoad() {
       }
     }
   }
+  // Streetlights, reflective posts and readable roadside signs give the road
+  // a stronger real-world scale and stop the scene feeling like an empty test strip.
+  const poleMat=mat(0x53616a,.48,.62), signMat=mat(0x164b58,.55,.28);
+  const lampMat=new THREE.MeshStandardMaterial({color:0xffe5a5,emissive:0xffc96b,emissiveIntensity:1.15});
+  const reflectorMat=new THREE.MeshBasicMaterial({color:0xe8f4fa});
+  for(let i=0;i<38;i++){
+    const z=-i*56-24, side=i%2===0?-1:1, x=side*7.8;
+    box(roadGroup,[.13,5.8,.13],[x,2.9,z],poleMat);
+    box(roadGroup,[1.05,.12,.13],[x-side*.48,5.72,z],poleMat);
+    const lamp=new THREE.Mesh(new THREE.BoxGeometry(.34,.1,.28),lampMat);
+    lamp.position.set(x-side*.88,5.64,z);roadGroup.add(lamp);
+    for(const offset of [-1.2,1.2]){
+      const post=box(roadGroup,[.12,.72,.12],[side*6.9,.36,z+offset],poleMat);
+      post.add(new THREE.Mesh(new THREE.BoxGeometry(.05,.28,.05),reflectorMat));
+    }
+    if(i%4===0){
+      const signX=side*8.9;
+      box(roadGroup,[.12,2.4,.12],[signX,1.2,z-8],poleMat);
+      const sign=box(roadGroup,[1.9,1.05,.12],[signX-side*.35,2.45,z-8],signMat);
+      box(roadGroup,[1.25,.08,.03],[signX-side*.35,2.55,z-7.92],reflectorMat);
+      box(roadGroup,[.08,.48,.03],[signX-side*.35,2.25,z-7.92],reflectorMat);
+    }
+  }
   // Distant mountain silhouettes.
   const hillMat=mat(0x253a3d,1,0);
   for(let i=0;i<24;i++){
