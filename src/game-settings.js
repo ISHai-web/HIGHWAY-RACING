@@ -15,12 +15,12 @@ export const GAME_SETTINGS = Object.freeze({
     maximumSidewaysSpeedMps: 7,
     sidewaysSpeedReferenceKmh: 100,
     maximumNoseAngleDegrees: 8,
-    maximumFrontWheelAngleDegrees: 20,
+    maximumFrontWheelAngleDegrees: 24,
     wheelbaseMeters: 2.7,
-    maximumLateralAccelerationMps2: 8.5,
-    yawResponse: 6.5,
-    laneAssistHeadingGain: 1.35,
-    laneAssistOffsetGain: 0.06,
+    maximumLateralAccelerationMps2: 12,
+    yawResponse: 9,
+    laneAssistHeadingGain: 1.8,
+    laneAssistOffsetGain: 0.12,
     roadHalfWidthMeters: 6.5,
     roadEdgeMarginMeters: 1.05
   },
@@ -32,7 +32,7 @@ export const GAME_SETTINGS = Object.freeze({
     rollLimitDegrees: 4,
     springStrength: 90,
     springDamping: 14,
-    frontWheelMaximumAngleDegrees: 20
+    frontWheelMaximumAngleDegrees: 24
   },
   camera: {
     minimumFovDegrees: 60,
