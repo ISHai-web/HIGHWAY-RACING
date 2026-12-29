@@ -74,11 +74,11 @@ export class VehiclePhysics {
     this.lateralSpeed=damp(this.lateralSpeed,clamp(requestedLateral,-lateralLimit,lateralLimit),handbrake?3.2:8.5,dt);
     const movementAngle=Math.atan2(this.lateralSpeed,Math.max(this.speed,.1));
     const maxNose=radians(GAME_SETTINGS.steering.maximumNoseAngleDegrees);
-    const desiredYaw=clamp(movementAngle*1.25,-maxNose,maxNose)*Math.min(this.speed/5,1);
+    const desiredYaw=clamp(-movementAngle*1.25,-maxNose,maxNose)*Math.min(this.speed/5,1);
     const headingAssist=assist?clamp(-headingError*1.5,-.22,.22):0;
     const yawTarget=clamp(desiredYaw+headingAssist,-maxNose,maxNose);
     this.yawRate=damp(this.yawRate,yawTarget,manualSteering?7:4.5,dt);
-    this.lateralAcceleration=(this.lateralSpeed-(this._previousLateralSpeed??0))/dt;
+    this.lateralAcceleration=clamp((this.lateralSpeed-(this._previousLateralSpeed??0))/dt,-9.81*grip,9.81*grip);
     this._previousLateralSpeed=this.lateralSpeed;
     this.slip=clamp(Math.abs(this.lateralSpeed)/Math.max(this.speed,2),0,1);
 
