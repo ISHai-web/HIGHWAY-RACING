@@ -116,3 +116,10 @@ body.garage-open .vignette{display:none}
 .mountain-art:before{background:linear-gradient(130deg,#40575b,#263c3c);clip-path:polygon(0 100%,0 58%,16% 13%,31% 68%,49% 0,70% 65%,84% 20%,100% 70%,100% 100%)}
 .mountain-art:after{left:49%;top:56%;height:44%;width:2px;background:repeating-linear-gradient(to bottom,#f4e3a0 0 8px,transparent 8px 15px)}
 @media(max-width:560px){.map-options{grid-template-columns:repeat(3,minmax(0,1fr))}.map-art{height:68px}.map-option strong{font-size:8px;letter-spacing:.7px}.map-option small{font-size:8px}.weather-controls{margin-top:11px}.weather-controls select{height:36px}.hud-tools{top:74px;right:4vw;gap:5px}.hud-tool{min-height:31px;padding:0 8px;font-size:8px}}
+
+/* Mobile map-picker repair: scroll the overlay and keep every control tappable. */
+.map-select{display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:calc(18px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom))}
+.map-select-card{position:relative;flex:0 0 auto;width:min(760px,100%);max-height:none;margin:auto;pointer-events:auto}
+.map-option,.map-select-actions button,.weather-controls select{position:relative;z-index:1;pointer-events:auto;touch-action:manipulation}
+.map-option{min-height:0}.map-select-actions{padding-bottom:4px}
+@media(max-width:700px){.map-select{align-items:flex-start;padding:calc(12px + env(safe-area-inset-top)) 10px calc(16px + env(safe-area-inset-bottom))}.map-select-card{margin:0 auto;min-height:min-content;padding:16px}.map-select-card h2{margin-bottom:14px}.map-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.map-art{height:76px}.map-option{padding:8px;gap:6px}.map-option strong{font-size:9px;letter-spacing:.7px}.map-option small{font-size:8px}.weather-controls{gap:8px}.weather-controls label{font-size:8px}.map-select-actions{margin-top:14px}}
