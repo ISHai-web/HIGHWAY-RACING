@@ -102,3 +102,17 @@ body.collision-hit .drive-hud:after{
 body.garage-open .vignette{display:none}
 @media(max-width:700px){.garage-top{padding:12px 14px}.garage-top h2{font-size:18px;letter-spacing:2px}.garage-kicker{font-size:7px;letter-spacing:1.5px}.garage-wallet small{font-size:7px}.garage-wallet strong{font-size:12px}.garage-close{width:34px;height:34px}.garage-left{left:12px;top:auto;bottom:54px;transform:none;width:min(230px,57vw);padding:13px}.garage-left h3{font-size:16px;margin:7px 0 3px}.garage-left p{font-size:7px;margin-bottom:8px}.garage-counter{margin-bottom:8px;padding:5px 0}.garage-counter button{width:26px;height:25px}.garage-color-title{font-size:8px;margin-bottom:7px}.garage-swatches{gap:5px}.garage-car-status{margin:10px 0 8px}.garage-car-status span{font-size:13px}.garage-buy,.garage-drive{height:35px;font-size:8px;padding:0 9px}.garage-drive{margin-top:5px}.garage-bottom{padding:12px 13px;font-size:7px;letter-spacing:1px}.garage-bottom span:nth-child(2){display:none}}
 @media(orientation:portrait){.garage-bottom span:first-child:after{content:" · ROTATE FOR BEST VIEW"}}
+
+/* Milestone: cockpit, lighting and weather controls */
+.hud-tools{position:absolute;right:5vw;top:82px;display:flex;gap:8px;pointer-events:auto}
+.hud-tool{min-height:36px;padding:0 13px;border:1px solid #a7eaff66;background:#071522d9;color:#e8f8ff;font-size:9px;font-weight:800;letter-spacing:1.2px;cursor:pointer;backdrop-filter:blur(8px)}
+.hud-tool.active{background:#154a5b;border-color:#79eaff;color:#aaf2ff}
+.horn-tool{border-color:#ffc77b66}
+.weather-controls{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.weather-controls label{display:flex;flex-direction:column;gap:7px;color:#8fa7b8;font-size:9px;font-weight:800;letter-spacing:1.5px}
+.weather-controls select{height:42px;padding:0 12px;background:#0b1a28;color:#f1f8ff;border:1px solid #68dff766;font-size:11px;font-weight:700;letter-spacing:1px}
+.map-options{grid-template-columns:repeat(3,minmax(0,1fr))}
+.mountain-art{background:linear-gradient(#718d9d 0%,#bdc9c3 53%,#344a42 54%,#182722 100%)}
+.mountain-art:before{background:linear-gradient(130deg,#40575b,#263c3c);clip-path:polygon(0 100%,0 58%,16% 13%,31% 68%,49% 0,70% 65%,84% 20%,100% 70%,100% 100%)}
+.mountain-art:after{left:49%;top:56%;height:44%;width:2px;background:repeating-linear-gradient(to bottom,#f4e3a0 0 8px,transparent 8px 15px)}
+@media(max-width:560px){.map-options{grid-template-columns:repeat(3,minmax(0,1fr))}.map-art{height:68px}.map-option strong{font-size:8px;letter-spacing:.7px}.map-option small{font-size:8px}.weather-controls{margin-top:11px}.weather-controls select{height:36px}.hud-tools{top:74px;right:4vw;gap:5px}.hud-tool{min-height:31px;padding:0 8px;font-size:8px}}
