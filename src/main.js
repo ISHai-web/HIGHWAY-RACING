@@ -348,12 +348,14 @@ function update(dt){
   playerBrakeLights.forEach(light=>light.material.emissiveIntensity=brake?2.6:.05);
   speed=state.kmh;
   steering=state.steering;
+  updateEngineAudio();
   const move=state.speed*dt;
   const heading=car.rotation.y;
   car.rotation.y=THREE.MathUtils.clamp(car.rotation.y+state.yawRate*dt,-GAME_SETTINGS.steering.maximumNoseAngleDegrees*Math.PI/180,GAME_SETTINGS.steering.maximumNoseAngleDegrees*Math.PI/180);
   const lateralMove=state.lateralSpeed*dt;
   const worldShiftX=Math.sin(heading)*move-Math.cos(heading)*lateralMove;
-  distance+=move;\n  score+=move*.1;
+  distance+=move;
+  score+=move*.1;
   roadGroup.position.x+=worldShiftX;
   roadGroup.position.z=distance%2200;
   updateTraffic(dt,state.speed);
