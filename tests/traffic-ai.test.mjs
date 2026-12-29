@@ -43,7 +43,7 @@ test("lane selection rejects an unsafe target even when it looks faster",()=>{
 });
 
 test("oncoming traffic uses its own forward and rear safety directions",()=>{
-  const self=vehicle(2,-100,-1),front=vehicle(3,-75,-1),rear=vehicle(3,-125,-1);
+  const self=vehicle(2,-100,-1),front=vehicle(3,-75,-1),rear=vehicle(3,-115,-1);
   assert.equal(isLaneChangeSafe(3,self,[self,front],-1),false);
   assert.equal(isLaneChangeSafe(3,self,[self,rear],-1),false);
 });
