@@ -86,8 +86,21 @@ export function createGarageShowroom(THREE, initialIndex=0, initialColor=null) {
     addBox(car,[w,.42,l],[0,.64,0],bodyMat);
     addBox(car,[w*.94,.2,l*.28],[0,.91,-l*.32],bodyMat);
     addBox(car,[w*.92,.25,l*.25],[0,.86,l*.34],bodyMat);
-    const cabin=addBox(car,[w*.73,roof*.62,l*.43],[0,1.15,.02],accent);
+    // Detailed cabin visible through the glass.
+    for(const side of [-1,1]){
+      addBox(car,[.07,roof*.65,.08],[side*w*.34,1.15,-l*.13],bodyMat);
+      addBox(car,[.07,roof*.65,.08],[side*w*.34,1.15,l*.19],bodyMat);
+    }
     const roofPart=addBox(car,[w*.68,.12,l*.24],[0,1.15+roof*.33,.02],bodyMat);
+    const dashMat=material(0x111820,.5,.2),seatMat=material(0x202832,.82,.05);
+    addBox(car,[w*.62,.18,.32],[0,1.08,-l*.19],dashMat);
+    for(const side of [-1,1]){
+      addBox(car,[w*.2,.48,.43],[side*w*.16,1.0,l*.08],seatMat);
+      addBox(car,[w*.2,.12,.12],[side*w*.16,1.28,l*.16],seatMat);
+    }
+    const steering=new THREE.Mesh(new THREE.TorusGeometry(.16,.025,8,20),accent);
+    steering.position.set(-w*.2,1.18,-l*.12);steering.rotation.y=Math.PI/2;car.add(steering);
+    addBox(car,[w*.1,.12,.36],[0,.94,l*.0],accent);
     addBox(car,[w*.7,roof*.45,.07],[0,1.2,-l*.2],glass,[.42,0,0]);
     addBox(car,[w*.68,roof*.4,.07],[0,1.18,l*.22],glass,[-.42,0,0]);
     for(const side of [-1,1]) {
