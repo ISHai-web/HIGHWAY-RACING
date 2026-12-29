@@ -49,7 +49,7 @@ test("high-speed steering stays within tyre grip limits",()=>{
   const state=car.snapshot();
   assert.ok(state.kmh>230,"test should reach highway speed");
   assert.ok(Math.abs(state.yawRate)<.2,"high-speed yaw must remain calm");
-  assert.ok(Math.abs(state.lateralAcceleration)<=9.81+1e-6,"lateral force must stay within grip");
+  assert.ok(Math.abs(state.lateralAcceleration)<=GAME_SETTINGS.steering.maximumLateralAccelerationMps2+1e-6,"lateral force must stay within configured tyre grip");
 });
 
 test("rough surfaces reduce available cornering grip",()=>{
@@ -124,4 +124,11 @@ test("releasing steering progressively straightens the car",()=>{
   const before=Math.abs(heading);
   for(let i=0;i<240;i++){const s=car.step(1/60,{steer:0,headingError:heading,laneOffset:0});heading+=s.yawRate/60;}
   assert.ok(Math.abs(heading)<before,"heading should recover after steering release");
+});
+
+test("lane assist steers back toward the lane instead of pushing farther away",()=>{
+  const car=new VehiclePhysics();
+  car.speed=20;
+  const state=car.step(1/60,{steer:0,headingError:0,laneOffset:.6});
+  assert.ok(state.yawRate>0,"a car right of lane centre must steer left");
 });
