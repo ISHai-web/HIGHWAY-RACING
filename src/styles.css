@@ -15,3 +15,36 @@ h1{font-size:clamp(54px,9vw,112px);line-height:.82;letter-spacing:-5px;margin:0;
 .loading-screen{position:fixed;z-index:10;inset:0;background:#060a11;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;transition:opacity .55s ease}.loading-screen.done{opacity:0;pointer-events:none}.loading-brand{font-size:clamp(24px,5vw,40px);font-weight:900;letter-spacing:5px}.loading-brand span{color:var(--cyan)}.loading-track{width:min(260px,65vw);height:2px;background:#263443}.loading-track div{height:100%;width:0;background:var(--cyan);box-shadow:0 0 12px var(--cyan);transition:width .2s}.loading-screen small,.loading-screen #loading-label{font-size:9px;letter-spacing:2px;color:#7f91a5}.notice{position:fixed;z-index:5;inset:0;display:grid;place-items:center;background:#02050bd9;padding:22px}.notice.hidden{display:none}.notice-card{position:relative;width:min(420px,100%);padding:35px;background:#0c1724;border:1px solid #5bdcff55;box-shadow:0 20px 80px #000}.notice-card h2{font-size:28px;letter-spacing:3px;margin:0 0 12px}.notice-card p:last-child{color:#aab8c8;line-height:1.6;font-size:14px}.close-button{position:absolute;right:15px;top:10px;border:0;background:none;color:white;font-size:28px}
 @media(max-width:600px){.topbar,.bottom-bar{padding:17px 6vw}.top-status{font-size:8px;letter-spacing:1px}.menu-layout{padding:70px 7vw 65px;align-items:center}.hero{margin-top:0}h1{font-size:clamp(53px,15vw,82px);letter-spacing:-3px}.hero-copy{font-size:12px;margin:18px 0 20px}.menu-actions{gap:8px}.menu-actions button{min-height:42px}.bottom-bar{font-size:8px;letter-spacing:1px}.device-note{display:none}}
 @media(orientation:portrait){.device-note:after{content:" · ROTATE PHONE";color:var(--cyan)}}
+
+/* Phase 2 driving interface */
+.menu-hidden{display:none!important}
+body.driving .vignette{background:linear-gradient(0deg,rgba(2,6,11,.28),transparent 32%,rgba(2,6,11,.08))}
+.drive-hud{position:fixed;z-index:4;inset:0;pointer-events:none;color:#fff}
+.drive-hud.hidden,.pause-layer.hidden{display:none}
+.hud-top{position:absolute;top:max(18px,env(safe-area-inset-top));left:5vw;right:5vw;display:flex;align-items:flex-start;gap:15px}
+.speed-panel{display:flex;align-items:baseline;gap:7px;padding:10px 16px;background:#07111dc9;border:1px solid #8beaff66;box-shadow:0 8px 30px #0005;backdrop-filter:blur(8px)}
+.speed-panel strong{font-size:clamp(34px,6vw,54px);line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+.speed-panel span,.gear-panel{font-size:10px;letter-spacing:2px;color:#9deeff}
+.gear-panel{display:flex;flex-direction:column;gap:5px;padding:11px 13px;background:#07111dc9;border:1px solid #ffffff25}
+.gear-panel b{font-size:20px;color:#fff}.gear-panel small{font-size:9px;color:#aab8c8;letter-spacing:1px}
+.pause-button{pointer-events:auto;margin-left:auto;width:48px;height:48px;border:1px solid #9deeff88;background:#07111dcc;color:#fff;font-size:21px}
+.drive-controls{position:absolute;left:5vw;right:5vw;bottom:max(30px,env(safe-area-inset-bottom));display:flex;align-items:flex-end;justify-content:space-between;gap:20px}
+.steering-controls,.pedal-controls{display:flex;align-items:flex-end;gap:12px;pointer-events:auto}
+.control-button{touch-action:none;user-select:none;-webkit-user-select:none;border:1px solid #b9efff77;color:#fff;background:linear-gradient(145deg,#152b3bdc,#07111de8);box-shadow:0 8px 24px #0006;backdrop-filter:blur(7px);font-weight:800;letter-spacing:1px}
+.control-button:active{background:#43c8ed;color:#06101a;transform:scale(.96)}
+.steering-button{width:clamp(62px,10vw,86px);height:clamp(62px,10vw,86px);border-radius:50%;font-size:25px}
+.pedal-controls{align-items:flex-end}.brake-button,.accel-button{width:clamp(75px,12vw,104px);height:clamp(72px,12vw,100px);border-radius:13px;font-size:11px}
+.brake-button{border-color:#ff9a9a88;background:linear-gradient(145deg,#57212bdc,#1d1018e8)}
+.accel-button{border-color:#74efb788;background:linear-gradient(145deg,#145d4bdc,#071d1be8)}
+.control-hint{position:absolute;bottom:9px;left:0;right:0;text-align:center;font-size:8px;letter-spacing:1.5px;color:#e0edf4a0;pointer-events:none}
+.pause-layer{position:fixed;z-index:7;inset:0;display:grid;place-items:center;padding:20px;background:#02060bdc;backdrop-filter:blur(8px)}
+.pause-card{width:min(380px,100%);padding:30px;background:#0b1724;border:1px solid #65dfff66;box-shadow:0 25px 90px #0009;display:flex;flex-direction:column;gap:11px}
+.pause-card h2{font-size:25px;letter-spacing:2px;margin:0 0 12px}
+.pause-card button{min-height:48px;width:100%;text-align:center;justify-content:center}
+@media(orientation:portrait){
+  body.driving:after{content:"ROTATE YOUR PHONE TO LANDSCAPE";position:fixed;z-index:9;inset:0;display:grid;place-items:center;background:#07111df2;color:#9deeff;font-size:12px;letter-spacing:2px;text-align:center}
+}
+@media(max-width:600px){
+  .hud-top{left:4vw;right:4vw}.drive-controls{left:4vw;right:4vw;bottom:max(28px,env(safe-area-inset-bottom))}
+  .control-hint{display:none}.gear-panel{padding:9px}
+}
