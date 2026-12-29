@@ -21,7 +21,7 @@ const trafficCars = [];
 let driving = false, paused = false, speed = 0, distance = 0;
 let steering = 0, steerInput = 0, throttle = false, braking = false;
 let cameraInitialized = false;
-let collisionCooldown = 0, collisionKick = 0, score = 0, closeOvertakes = 0, previousOvertakeDistance = 0;\nlet engineAudio = null;
+let collisionCooldown = 0, collisionKick = 0, score = 0, closeOvertakes = 0, previousOvertakeDistance = 0, playerBrakeLights = [];\nlet engineAudio = null;
 const cameraOffset = new THREE.Vector3(0,3.9,8.2);
 const cameraAimOffset = new THREE.Vector3(0,1.05,-7.5);
 const cameraGoal = new THREE.Vector3();
@@ -60,7 +60,7 @@ function buildCar() {
   for (const x of [-.76,.76]) {
     box(body,[.08,.44,1.55],[x,1.2,.02],blue);
     box(body,[.12,.12,.12],[x*1.1,.96,-2.04],mat(0xb9efff,.18,.25));
-    box(body,[.12,.12,.12],[x*1.1,.92,2.12],mat(0xff293e,.22,.1));
+    playerBrakeLights.push(box(body,[.12,.12,.12],[x*1.1,.92,2.12],new THREE.MeshStandardMaterial({color:0x550000,emissive:0xff1010,emissiveIntensity:.05})));
   }
   box(body,[2.05,.09,.18],[0,1.02,2.16],mat(0x071018,.35,.3));
   box(body,[1.65,.08,.28],[0,1.34,1.88],mat(0x080d14,.4,.3));
@@ -209,7 +209,7 @@ function updateTraffic(dt,playerSpeed){
       ai.laneDecisionTimer=GAME_SETTINGS.traffic.laneCheckIntervalSeconds;
       const laneOptions=ai.direction===1?[0,1]:[2,3];
       const candidates=laneOptions.filter(lane=>lane!==ai.lane);
-      let bestLane=ai.lane,bestAdvantage=.42;
+      let bestLane=ai.lane,bestAdvantage=GAME_SETTINGS.traffic.mobilMinimumAdvantageMps2;
       for(const candidate of candidates){
         const advantage=laneChangeAdvantage(vehicle,candidate,allTraffic,ai.direction);
         if(advantage>bestAdvantage){bestAdvantage=advantage;bestLane=candidate;}
@@ -244,7 +244,7 @@ function updateTraffic(dt,playerSpeed){
       ai.lane=lane;ai.targetLane=lane;
       ai.speed=ai.direction===1?19+Math.random()*10:19+Math.random()*10;
       ai.cruiseSpeed=ai.direction===1?23+Math.random()*9:21+Math.random()*9;
-      ai.laneChangeCooldown=nextLaneChangeDelay(Math.random());
+      ai.laneChangeCooldown=GAME_SETTINGS.traffic.laneChangeCooldownSeconds;
       ai.laneDecisionTimer=GAME_SETTINGS.traffic.laneCheckIntervalSeconds;ai.laneChangePhase=0;ai.laneChangeProgress=0;
       vehicle.position.x=roadGroup.position.x+laneX[lane];
       vehicle.position.z=-200-Math.random()*100;ai.passed=false;
@@ -345,6 +345,7 @@ function update(dt){
   const laneCenter=ownLanes.reduce((best,lane)=>Math.abs(relativeX-lane)<Math.abs(relativeX-best)?lane:best,ownLanes[0]);
   const laneOffset=manualSteering?0:relativeX-laneCenter;
   const state=vehiclePhysics.step(dt,{throttle:accel,brake,steer:target,surfaceGrip,roadBumps,headingError:manualSteering?0:car.rotation.y,laneOffset});
+  playerBrakeLights.forEach(light=>light.material.emissiveIntensity=brake?2.6:.05);
   speed=state.kmh;
   steering=state.steering;
   const move=state.speed*dt;
