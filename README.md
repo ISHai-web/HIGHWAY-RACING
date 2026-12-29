@@ -37,3 +37,11 @@ The current implementation adds:
 The current vehicle meshes and map scenery are procedural original game geometry; they are not yet imported manufacturer-accurate BMW, Porsche or Lamborghini meshes. A suitable free source has been identified for future asset integration: [Mint's CC0 realistic sports-car collection](https://mint.gg/free-3d-models/collection/sports-cars/realistic). Its published Red Sports Car asset is CC0 1.0, includes PBR textures and is approximately 19,408 triangles / 1.9 MB. The asset has been reviewed as a candidate, but the binary GLB has not yet been added to this repository. Brand names in the garage currently identify vehicle classes/inspiration, not licensed manufacturer models.
 
 Mountain/nature asset candidate: [Kenney Nature Kit (CC0)](https://kenney.nl/assets/nature-kit). Any imported asset must be checked for license, file size, texture budget, mobile draw-call cost and correct scale before it is included in a release.
+
+
+## Mobile menu and city metro update
+
+- The New Game map picker now scrolls vertically on compact screens and supports reliable touch selection for map cards, time and weather.
+- Mobile regression automation checks city/mountain selection, night mode, thunderstorm and actual scroll movement.
+- Modern City includes an elevated three-car metro: a lightweight built-in fallback is shown immediately, then replaced with a detailed CC0 1.0 metro GLB (LOD2, 5,420 triangles, 239 KB) when the asset host is reachable. Source: https://tevy.dev/models/metro-train-car (CC0 1.0).
+- The existing premium glass-pavilion garage remains in place, with the 10-car showroom and cabin details.
