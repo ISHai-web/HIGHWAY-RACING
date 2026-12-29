@@ -39,7 +39,7 @@ export const GAME_SETTINGS = Object.freeze({
     maximumFovDegrees: 75
   },
   traffic: {
-    laneCount: 3,
+    laneCount: 4,
     laneWidthMeters: 3.5,
     spawnMinimumMeters: 200,
     spawnMaximumMeters: 300,
@@ -54,10 +54,10 @@ export const GAME_SETTINGS = Object.freeze({
     mobilSafeFollowerBrakeMps2: 4,
     mobilPoliteness: 0.3,
     mobilMinimumAdvantageMps2: 0.1,
-    laneCheckIntervalSeconds: 1,
+    laneCheckIntervalSeconds: 60,
     indicatorBeforeLaneChangeSeconds: 1,
     laneChangeDurationSeconds: 2,
-    laneChangeCooldownSeconds: 4
+    laneChangeCooldownSeconds: 60
   },
   scoring: {
     closeOvertakeBonus: 1
