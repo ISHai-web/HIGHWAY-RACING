@@ -419,7 +419,7 @@ function resize(){
 }
 function startDrive(mapId=activeMap){
   if(mapId!==activeMap) rebuildMap(mapId);
-  const preset=selectedWeather==="storm"?"storm":selectedWeather==="rain"?(selectedTime==="night"?"nightRain":"rain"):selectedTime;
+  const preset=selectedWeather==="storm"?(selectedTime==="night"?"nightStorm":"storm"):selectedWeather==="rain"?(selectedTime==="night"?"nightRain":"rain"):selectedTime;
   weatherSystem?.setPreset(preset,activeMap);
   if(roadSurfaceMaterial){roadSurfaceMaterial.roughness=weatherSystem && weatherSystem.isWet ? 0.35 : 0.94;roadSurfaceMaterial.metalness=weatherSystem && weatherSystem.isWet ? 0.22 : 0;}
   driving=true;paused=false;speed=0;distance=0;steering=0;score=0;closeOvertakes=0;vehiclePhysics.reset();
