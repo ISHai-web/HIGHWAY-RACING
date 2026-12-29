@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070b12">
+  <meta name="description" content="HIGHWAY RACING — a premium 3D driving experience.">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./src/styles.css">
+  <title>HIGHWAY RACING</title>
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}
+  </script>
+</head>
+<body>
+  <div id="loading" class="loading-screen" aria-live="polite">
+    <div class="loading-brand">HIGHWAY <span>RACING</span></div>
+    <div class="loading-track"><div id="loading-progress"></div></div>
+    <div id="loading-label">INITIALIZING EXPERIENCE · 0%</div>
+    <small>CREATED BY ASHFAQ AHMED</small>
+  </div>
+
+  <canvas id="world" aria-label="3D racing scene"></canvas>
+  <div class="vignette"></div>
+  <header class="topbar">
+    <div class="brand-mark">HR<span> / 01</span></div>
+    <div class="top-status"><i></i> SINGLE PLAYER <b>•</b> FREE DRIVE</div>
+  </header>
+
+  <main class="menu-layout">
+    <section class="hero">
+      <p class="eyebrow">THE ROAD IS YOURS</p>
+      <h1>HIGHWAY<br><em>RACING</em></h1>
+      <p class="hero-copy">Own the road. Find your line.<br>Drive beyond the ordinary.</p>
+      <div class="menu-actions">
+        <button class="primary-action" id="play-button"><span>▶</span> ENTER THE GAME</button>
+        <button class="secondary-action" data-panel="garage">GARAGE <b>↗</b></button>
+        <button class="secondary-action" data-panel="settings">SETTINGS <b>↗</b></button>
+      </div>
+      <div class="build-note">V1.0 FOUNDATION <span>•</span> DEVELOPMENT BUILD</div>
+    </section>
+  </main>
+
+  <footer class="bottom-bar">
+    <span>CREATED BY <b>ASHFAQ AHMED</b></span>
+    <a href="https://www.tiktok.com/@ifxrich?_r=1&_t=ZS-9Cbofg7QMjq" target="_blank" rel="noopener">TIKTOK ↗</a>
+    <span class="device-note">LANDSCAPE EXPERIENCE</span>
+  </footer>
+
+  <section id="notice" class="notice hidden" role="dialog" aria-modal="true" aria-labelledby="notice-title">
+    <div class="notice-card">
+      <button id="close-notice" class="close-button" aria-label="Close">×</button>
+      <p class="eyebrow">COMING IN THE NEXT MILESTONE</p>
+      <h2 id="notice-title">GARAGE</h2>
+      <p id="notice-copy">The 3D garage and vehicle selection are being built next.</p>
+    </div>
+  </section>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
