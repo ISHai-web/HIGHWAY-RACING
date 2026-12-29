@@ -206,15 +206,18 @@ function update(dt){
   const left=keys.ArrowLeft||keys.KeyA;
   const right=keys.ArrowRight||keys.KeyD;
   const target=(left?-1:0)+(right?1:0)+steerInput;
-  steering=THREE.MathUtils.damp(steering,THREE.MathUtils.clamp(target,-1,1),7,dt);
-  // Convert the displayed km/h to m/s, then use a bicycle-model steering response.
   const velocity=speed/3.6;
+  // Electric power steering: slow the steering wheel response as speed rises.
+  const steeringResponse=4.2/(1+velocity/65)+1.6;
+  steering=THREE.MathUtils.damp(steering,THREE.MathUtils.clamp(target,-1,1),steeringResponse,dt);
+  // Bicycle-model steering with a strict yaw-rate limit prevents twitchy lane changes at speed.
   const move=velocity*dt;
-  // Electric power steering feel: responsive at low speed, progressively calmer at speed.
   const maxSteerAngle=0.42/(1+speed/35)+0.02;
   const steeringAngle=-steering*maxSteerAngle;
   const wheelbase=2.7;
-  const yawRate=velocity*Math.tan(steeringAngle)/wheelbase;
+  const rawYawRate=velocity*Math.tan(steeringAngle)/wheelbase;
+  const maxYawRate=0.95/(1+velocity/22)+0.12;
+  const yawRate=THREE.MathUtils.clamp(rawYawRate,-maxYawRate,maxYawRate);
   car.rotation.y+=yawRate*dt;
   // Keep the car near the camera while moving the road and traffic opposite its heading.
   const heading=car.rotation.y;
