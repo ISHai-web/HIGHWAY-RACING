@@ -1,5 +1,5 @@
-const CACHE_NAME="highway-racing-shell-v20";
-const APP_FILES=["./","./index.html","./manifest.json","./src/main.js?v=19","./src/vehicle-physics.js","./src/game-settings.js","./src/traffic-ai.js","./src/road-surface.js","./src/styles.css?v=8","./assets/icon.svg"];
+const CACHE_NAME="highway-racing-shell-v21";
+const APP_FILES=["./","./index.html","./manifest.json","./src/main.js?v=20","./src/garage.js","./src/vehicle-physics.js","./src/game-settings.js","./src/traffic-ai.js","./src/road-surface.js","./src/styles.css?v=9","./assets/icon.svg"];
 const THREE_URL="https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js";
 self.addEventListener("install",event=>{
   event.waitUntil((async()=>{
