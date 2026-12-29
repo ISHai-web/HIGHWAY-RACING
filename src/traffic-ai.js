@@ -21,7 +21,8 @@ export function isLaneChangeSafe(targetLane,vehicle,vehicles,direction,safety={}
     const data=other.userData;
     if(data.direction!==direction||(data.lane!==targetLane&&data.targetLane!==targetLane))continue;
     const gap=Math.abs(other.position.z-vehicle.position.z);
-    const required=other.position.z<vehicle.position.z?frontRequired:rearRequired;
+    const otherAhead=direction*(vehicle.position.z-other.position.z)>0;
+    const required=otherAhead?frontRequired:rearRequired;
     if(gap<required)return false;
   }
   return true;
@@ -32,8 +33,9 @@ function laneLeader(vehicle,lane,vehicles,direction){
   for(const other of vehicles){
     if(other===vehicle)continue;
     const data=other.userData;
-    if(data.direction!==direction||(data.lane!==lane&&data.targetLane!==lane)||other.position.z>=vehicle.position.z)continue;
-    const candidate=vehicle.position.z-other.position.z-4.2;
+    if(data.direction!==direction||(data.lane!==lane&&data.targetLane!==lane))continue;
+    const candidate=direction*(vehicle.position.z-other.position.z)-4.2;
+    if(candidate<=0)continue;
     if(candidate<gap){gap=candidate;leader=other;}
   }
   return {leader,gap};
@@ -54,4 +56,8 @@ export function laneChangeAdvantage(vehicle,targetLane,vehicles,direction){
   const currentAcceleration=carFollowingAcceleration(data.speed,data.cruiseSpeed,current.gap,currentClosing,driver);
   const targetAcceleration=carFollowingAcceleration(data.speed,data.cruiseSpeed,target.gap,targetClosing,driver);
   return targetAcceleration-currentAcceleration;
+}
+
+export function nextLaneChangeDelay(randomValue){
+  return 60+clamp(randomValue,0,1)*120;
 }
