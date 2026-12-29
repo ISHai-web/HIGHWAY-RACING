@@ -357,7 +357,8 @@ function update(dt){
   const brake=braking||keys.ArrowDown||keys.KeyS;
   const left=keys.ArrowLeft||keys.KeyA;
   const right=keys.ArrowRight||keys.KeyD;
-  const target=(left?-1:0)+(right?1:0)+steerInput;
+  const keyboardSteer=(left?-1:0)+(right?1:0);
+  const target=THREE.MathUtils.clamp(keyboardSteer+steerInput,-1,1);
   const frontLeft=sampleRoadSurface(distance+1.38,car.position.x-1.02);
   const frontRight=sampleRoadSurface(distance+1.38,car.position.x+1.02);
   const rearLeft=sampleRoadSurface(distance-1.38,car.position.x-1.02);
@@ -420,7 +421,7 @@ function update(dt){
     w.position.y=wheelBaseY[i]+state.suspension[wheelSuspensionOrder[i]];
     w.rotation.x-=state.speed*dt/.4;
   });
-  const roadWheelAngle=-state.steering*(Math.PI/180)*GAME_SETTINGS.steering.maximumFrontWheelAngleDegrees;
+  const roadWheelAngle=-state.steeringAngle;
   frontWheels.forEach(w=>{w.rotation.y=roadWheelAngle;});
   camera.fov=THREE.MathUtils.damp(camera.fov,GAME_SETTINGS.camera.minimumFovDegrees+(GAME_SETTINGS.camera.maximumFovDegrees-GAME_SETTINGS.camera.minimumFovDegrees)*Math.min(speed/MAX_SPEED,1),2.4,dt);
   camera.updateProjectionMatrix();
