@@ -153,6 +153,16 @@ function addRoad() {
     hill.position.set((i%2?1:-1)*(35+Math.random()*55),5,-i*85-40);
     roadGroup.add(hill);
   }
+  // Keep one full extra environment segment ahead so the road never runs out
+  // after the player has driven the first 2.2 km. The duplicated scenery is
+  // offset by exactly one loop and lines up when the world segment wraps.
+  const nextSegment=new THREE.Group();
+  for(const child of [...roadGroup.children]){
+    const copy=child.clone(true);
+    copy.position.z-=2200;
+    nextSegment.add(copy);
+  }
+  roadGroup.add(nextSegment);
 }
 function addTraffic() {
   const colors=[0xb8c5ce,0x9d3541,0x263f70,0x8c927d,0xd3a34a,0x344b4c,0xc6c2b8];
@@ -259,8 +269,8 @@ function updateTraffic(dt,playerSpeed){
       ai.lane=lane;ai.targetLane=lane;
       ai.speed=(GAME_SETTINGS.traffic.desiredSpeedMinimumKmh+Math.random()*(GAME_SETTINGS.traffic.desiredSpeedMaximumKmh-GAME_SETTINGS.traffic.desiredSpeedMinimumKmh))/3.6;
       ai.cruiseSpeed=(GAME_SETTINGS.traffic.desiredSpeedMinimumKmh+Math.random()*(GAME_SETTINGS.traffic.desiredSpeedMaximumKmh-GAME_SETTINGS.traffic.desiredSpeedMinimumKmh))/3.6;
-      ai.laneChangeCooldown=GAME_SETTINGS.traffic.laneChangeCooldownSeconds;
-      ai.laneDecisionTimer=GAME_SETTINGS.traffic.laneCheckIntervalSeconds;ai.laneChangePhase=0;ai.laneChangeProgress=0;
+      ai.laneChangeCooldown=nextLaneChangeDelay(Math.random());
+      ai.laneDecisionTimer=nextLaneChangeDelay(Math.random());ai.laneChangePhase=0;ai.laneChangeProgress=0;
       vehicle.position.x=laneX[lane];
       vehicle.position.z=-200-Math.random()*100;ai.passed=false;
       vehicle.rotation.y=ai.direction===1?0:Math.PI;
