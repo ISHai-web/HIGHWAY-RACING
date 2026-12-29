@@ -25,7 +25,8 @@ export function createWeatherSystem(THREE, scene, sun, hemisphere, onThunder=()=
     day:{sky:0x9bbbc9,fog:0x9bbbc9,near:105,far:600,sun:2.45,hemi:1.9,night:false,rain:false,storm:false},
     night:{sky:0x071321,fog:0x101d2c,near:70,far:390,sun:.12,hemi:.42,night:true,rain:false,storm:false},
     rain:{sky:0x657783,fog:0x657783,near:65,far:330,sun:1.0,hemi:1.15,night:false,rain:true,storm:false},
-    storm:{sky:0x344451,fog:0x344451,near:38,far:230,sun:.48,hemi:.72,night:false,rain:true,storm:true},\n    nightRain:{sky:0x091522,fog:0x182637,near:45,far:250,sun:.08,hemi:.3,night:true,rain:true,storm:false}
+    storm:{sky:0x344451,fog:0x344451,near:38,far:230,sun:.48,hemi:.72,night:false,rain:true,storm:true},
+    nightRain:{sky:0x091522,fog:0x182637,near:45,far:250,sun:.08,hemi:.3,night:true,rain:true,storm:false}
   };
   let active="day", elapsed=0, flashTimer=5;
   function setPreset(name,map="highway") {
