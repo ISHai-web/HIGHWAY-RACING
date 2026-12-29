@@ -106,24 +106,38 @@ function addRoad() {
     const centre=new THREE.Mesh(new THREE.BoxGeometry(.10,.02,2200),yellow);
     centre.position.set(x,.006,-1000);roadGroup.add(centre);
   }
-  for(const x of [-6.25,6.25]){
-    const edge=new THREE.Mesh(new THREE.BoxGeometry(.12,.02,2200),yellow);
-    edge.position.set(x,.005,-1000);roadGroup.add(edge);
-    const barrier=box(roadGroup,[.18,.62,2200],[x,.28,-1000],rail);
-    for(let z=0;z>-2100;z-=24) box(roadGroup,[.22,.24,.22],[x,.02,z],rail);
+  // Raised curbs and proper sidewalks make the road read as a real urban highway.
+  const sidewalk=mat(0x777f83,.92,0),curb=mat(0xb8b8ad,.85,0);
+  for(const side of [-1,1]){
+    const edgeX=side*6.48;
+    const edge=new THREE.Mesh(new THREE.BoxGeometry(.12,.025,2200),yellow);
+    edge.position.set(edgeX,.012,-1000);roadGroup.add(edge);
+    box(roadGroup,[.22,.18,2200],[side*6.62,.04,-1000],curb);
+    const footpath=new THREE.Mesh(new THREE.PlaneGeometry(2.25,2200),sidewalk);
+    footpath.rotation.x=-Math.PI/2;footpath.position.set(side*7.82,-.035,-1000);footpath.receiveShadow=true;roadGroup.add(footpath);
+    // Repeated street lamps add scale and depth along the route.
+    for(let z=-18;z>-2100;z-=72){
+      box(roadGroup,[.13,5.1,.13],[side*8.9,2.5,z],rail);
+      box(roadGroup,[1.05,.12,.13],[side*8.42,5.0,z],rail);
+      const lamp=new THREE.Mesh(new THREE.BoxGeometry(.42,.12,.32),new THREE.MeshStandardMaterial({color:0xfff0c2,emissive:0xffd88a,emissiveIntensity:.45}));
+      lamp.position.set(side*8.0,4.92,z);roadGroup.add(lamp);
+    }
   }
   const buildingMats=[0x263b4b,0x1d3040,0x314657,0x263342].map(c=>mat(c,.82,.12));
   const treeMat=mat(0x1d4937,.9,0), trunkMat=mat(0x584632,.95,0);
   for(let i=0;i<110;i++){
     const z=-i*19-15;
     for(const side of [-1,1]){
-      const x=side*(11+Math.random()*16);
-      if(i%3===0){
+      const x=side*(10+Math.random()*9);
+      if(i%2===0){
         const h=8+Math.random()*24,w=5+Math.random()*7;
         const building=box(roadGroup,[w,h,8+Math.random()*8],[x,h/2-.1,z],buildingMats[i%4]);
-        if(i%6===0){
-          const windows=new THREE.Mesh(new THREE.BoxGeometry(w*.72,h*.55,.035),new THREE.MeshBasicMaterial({color:0x284f68}));
-          windows.position.set(x,h*.52,z+4.02);roadGroup.add(windows);
+        const windows=new THREE.Mesh(new THREE.BoxGeometry(w*.76,h*.62,.04),new THREE.MeshBasicMaterial({color:0x31566b}));
+        windows.position.set(x,h*.53,z+4.02);roadGroup.add(windows);
+        if(i%4===0){
+          const shopSign=box(roadGroup,[w*.7,.48,.12],[x,2.0,z+4.12],mat(i%8===0?0x1c9caa:0xc27b35,.48,.18));
+          shopSign.position.y=2.0;
+          for(let wx=-1;wx<=1;wx++)box(roadGroup,[.55,1.05,.06],[x+wx*w*.22,.85,z+4.1],mat(0x183746,.25,.25));
         }
       } else {
         const trunk=box(roadGroup,[.28,1.7,.28],[x,.75,z],trunkMat);
