@@ -77,7 +77,11 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         if (customView != null) {
-            ((WebChromeClient) webView.getWebChromeClient()).onHideCustomView();
+            setContentView(webView);
+            customView = null;
+            if (customViewCallback != null) customViewCallback.onCustomViewHidden();
+            customViewCallback = null;
+            enterImmersiveMode();
         } else if (webView != null && webView.canGoBack()) {
             webView.goBack();
         } else {
