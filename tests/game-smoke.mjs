@@ -23,7 +23,16 @@ try {
   if (!(await page.locator("#garage-car-owned").textContent()).includes("CURRENT CAR")) throw new Error("Garage purchase/selection did not work");
   await page.locator("#garage-close").click();
   await page.locator("#play-button").click();
+  await page.locator("#time-choice").selectOption("night");
+  await page.locator("#weather-choice").selectOption("rain");
+  await page.locator("[data-map=mountain]").click();
+  await page.locator("#confirm-map").click();
   await page.waitForSelector("#drive-hud:not(.hidden)", { timeout: 10000 });
+  await page.locator("#lights-toggle").click();
+  if (await page.locator("#lights-toggle").evaluate(el => el.classList.contains("active"))) throw new Error("Headlights did not switch off");
+  await page.locator("#lights-toggle").click();
+  await page.locator("#camera-toggle").click();
+  await page.locator("#horn").click();
   const canvas = page.locator("#world");
   const before = PNG.sync.read(await canvas.screenshot());
   const pedal = await page.locator("#accelerator").boundingBox();
@@ -50,6 +59,17 @@ try {
   await page.locator("#pause-button").click();
   await page.waitForSelector("#pause-layer:not(.hidden)");
   await page.locator("#resume-button").click();
+  await page.locator("#steer-left").click();
+  await page.locator("#brake").click();
+  await page.locator("#pause-button").click();
+  await page.locator("#menu-button").click();
+  await page.locator("#play-button").click();
+  await page.locator("[data-map=city]").click();
+  await page.locator("#time-choice").selectOption("night");
+  await page.locator("#weather-choice").selectOption("storm");
+  await page.locator("#confirm-map").click();
+  await page.waitForSelector("#drive-hud:not(.hidden)", { timeout: 10000 });
+  await page.waitForTimeout(700);
   if (errors.length) throw new Error("Browser JavaScript errors: " + errors.join(" | "));
   console.log(JSON.stringify({ result: "PASS", speedKmh: speed, changedPixels: changed, visiblePixels: visible }));
 } finally {
