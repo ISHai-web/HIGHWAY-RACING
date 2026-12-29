@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/loaders/GLTFLoader.js";
 import { VehiclePhysics } from "./vehicle-physics.js";
 import { carFollowingAcceleration, laneChangeAdvantage, nextLaneChangeDelay } from "./traffic-ai.js";
 import { ROAD_FEATURES, sampleRoadSurface } from "./road-surface.js";
@@ -208,6 +209,29 @@ function addRoad() {
       box(roadGroup,[1.25,.08,.03],[signX-side*.35,2.55,z-7.92],reflectorMat);
       box(roadGroup,[.08,.48,.03],[signX-side*.35,2.25,z-7.92],reflectorMat);
     }
+  }
+  // Elevated city metro with a lightweight fallback and a genuine CC0 GLB replacement.
+  if(isCityMap){
+    const metroTrack=mat(0x343d45,.72,.55),metroRail=mat(0x9aa7ad,.32,.78),metroPillar=mat(0x59656d,.7,.45);
+    box(roadGroup,[5.2,.55,2200],[17,6.25,-1000],metroTrack);
+    for(const x of [15.2,18.8])box(roadGroup,[.16,.16,2200],[x,6.62,-1000],metroRail);
+    for(let z=-24;z>-2150;z-=42){box(roadGroup,[.48,6.0,.5],[17,3.0,z],metroPillar);box(roadGroup,[5.8,.24,.65],[17,6.0,z],metroTrack);}
+    const fallback=new THREE.Group();
+    const silver=mat(0xb7c2c9,.3,.72),glass=mat(0x172d3b,.16,.48,{emissive:0x153044,emissiveIntensity:.28}),blue=mat(0x1688b5,.34,.58),dark=mat(0x18212a,.72,.25);
+    for(let carIndex=0;carIndex<3;carIndex++){
+      const carriage=new THREE.Group();
+      box(carriage,[2.65,2.55,18.8],[0,0,0],silver);box(carriage,[2.68,.34,18.9],[0,.45,0],blue);box(carriage,[2.67,.9,17.9],[0,.72,0],glass);
+      for(const side of [-1,1])for(let door=0;door<4;door++){const z=-7.2+door*4.8;box(carriage,[.035,1.8,1.12],[side*1.34,.05,z],silver);for(const wz of [z-1.25,z+1.25])box(carriage,[.035,.9,.95],[side*1.35,.45,wz],glass);}
+      for(const z of [-6.5,6.5])for(const side of [-1,1]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.18,12),dark);wheel.rotation.z=Math.PI/2;wheel.position.set(side*1.15,-1.35,z);carriage.add(wheel);}
+      carriage.position.set(17,8.05,-280-carIndex*20);fallback.add(carriage);
+    }
+    roadGroup.add(fallback);
+    new GLTFLoader().load("https://tevy.dev/models/metro-train-car/v1/lod2.glb",gltf=>{
+      if(activeMap!=="city"||!roadGroup)return;
+      const trainGroup=new THREE.Group();
+      for(let n=0;n<3;n++){const train=gltf.scene.clone(true);train.scale.setScalar(.78);train.position.set(17,8.05,-280-n*20);train.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;}});trainGroup.add(train);}
+      roadGroup.remove(fallback);roadGroup.add(trainGroup);
+    },undefined,error=>console.warn("CC0 metro model unavailable; using built-in metro:",error));
   }
   // The city is enclosed by a denser skyline; the highway opens into hills and guardrails.
   const hillMat=mat(isCityMap?0x42565d:0x253a3d,1,0);
@@ -596,9 +620,9 @@ document.querySelector("#play-button").addEventListener("click",()=>{
     option.classList.toggle("selected",selected);
     option.setAttribute("aria-pressed",String(selected));
   });
-  document.querySelector("#map-select").classList.remove("hidden");
+  const picker=document.querySelector("#map-select");picker.classList.remove("hidden");picker.scrollTop=0;
 });
-document.querySelectorAll(".map-option").forEach(option=>option.addEventListener("click",()=>{
+document.querySelectorAll(".map-option").forEach(option=>option.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();
   selectedMap=option.dataset.map;
   document.querySelectorAll(".map-option").forEach(item=>{
     const selected=item===option;
