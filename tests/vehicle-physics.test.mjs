@@ -50,3 +50,10 @@ test("high-speed steering stays within tyre grip limits",()=>{
   assert.ok(Math.abs(state.yawRate)<.2,"high-speed yaw must remain calm");
   assert.ok(Math.abs(state.lateralAcceleration)<=9.81+1e-6,"lateral force must stay within grip");
 });
+
+test("rough surfaces reduce available cornering grip",()=>{
+  const dry=new VehiclePhysics(),rough=new VehiclePhysics();
+  for(let i=0;i<900;i++){dry.step(1/60,{throttle:true});rough.step(1/60,{throttle:true,surfaceGrip:.72});}
+  for(let i=0;i<90;i++){dry.step(1/60,{throttle:true,steer:1});rough.step(1/60,{throttle:true,steer:1,surfaceGrip:.72});}
+  assert.ok(Math.abs(rough.snapshot().lateralAcceleration)<=Math.abs(dry.snapshot().lateralAcceleration)+1e-6);
+});
