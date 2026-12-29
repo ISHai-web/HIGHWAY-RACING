@@ -376,7 +376,7 @@ function resize(){
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
 }
 function startDrive(mapId=activeMap){
-  if(mapId!==activeMap) rebuildMap(mapId);\n  const preset=selectedWeather==="storm"?"storm":selectedWeather==="rain"?(selectedTime==="night"?"nightRain":"rain"):selectedTime;\n  weatherSystem?.setPreset(preset,activeMap);\n  if(roadSurfaceMaterial){roadSurfaceMaterial.roughness=weatherSystem?.isWet?.35:.94;roadSurfaceMaterial.metalness=weatherSystem?.isWet?.22:0;}
+  if(mapId!==activeMap) rebuildMap(mapId);\n  const preset=selectedWeather==="storm"?"storm":selectedWeather==="rain"?(selectedTime==="night"?"nightRain":"rain"):selectedTime;\n  weatherSystem?.setPreset(preset,activeMap);\n  if(roadSurfaceMaterial){roadSurfaceMaterial.roughness=weatherSystem && weatherSystem.isWet ? 0.35 : 0.94;roadSurfaceMaterial.metalness=weatherSystem && weatherSystem.isWet ? 0.22 : 0;}
   driving=true;paused=false;speed=0;distance=0;steering=0;score=0;closeOvertakes=0;vehiclePhysics.reset();
   // Enter immersive browser fullscreen from this user tap when supported.
   if(!document.fullscreenElement && document.documentElement.requestFullscreen){
