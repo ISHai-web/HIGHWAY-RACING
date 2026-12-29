@@ -181,7 +181,9 @@ function updateTraffic(dt,playerSpeed){
     const accel=carFollowingAcceleration(ai.speed,ai.cruiseSpeed,frontGap,leader?ai.speed-leader.speed:0);
     ai.speed=THREE.MathUtils.clamp(ai.speed+accel*dt,ai.direction===1?8:18,ai.cruiseSpeed);
     ai.brake=accel<-1.2?1:0;
-    for(const light of ai.brakeLights)light.material.emissiveIntensity=ai.brake?2.2:.08;\n    const indicatorOn=ai.targetLane!==ai.lane&&Math.sin(clock.elapsedTime*10)>0;\n    for(const light of ai.indicatorLights)light.material.emissiveIntensity=indicatorOn?2.5:.05;
+    for(const light of ai.brakeLights)light.material.emissiveIntensity=ai.brake?2.2:.08;
+    const indicatorOn=ai.targetLane!==ai.lane&&Math.sin(clock.elapsedTime*10)>0;
+    for(const light of ai.indicatorLights)light.material.emissiveIntensity=indicatorOn?2.5:.05;
     ai.decisionTimer-=dt;
     if(ai.direction===1&&ai.decisionTimer<=0){
       ai.decisionTimer=1.1+Math.random()*1.4;
