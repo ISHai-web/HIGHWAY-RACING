@@ -17,7 +17,7 @@ const gearReadout = document.querySelector("#gear-value");
 const clock = new THREE.Clock();
 const vehiclePhysics = new VehiclePhysics();
 
-let renderer, scene, camera, car, wheels = [], frontWheels = [], wheelBaseY = [], roadGroup, carBody, sunLight, hemiLight, weatherSystem, headlampLights=[];\nlet selectedTime="day", selectedWeather="clear", headlampsOn=true, cockpitView=false, hornNodes=null;
+let renderer, scene, camera, car, wheels = [], frontWheels = [], wheelBaseY = [], roadGroup, carBody, sunLight, hemiLight, weatherSystem, headlampLights=[], roadSurfaceMaterial=null;\nlet selectedTime="day", selectedWeather="clear", headlampsOn=true, cockpitView=false, hornNodes=null;
 const trafficCars = [];
 let driving = false, paused = false, speed = 0, distance = 0;
 let steering = 0, steerInput = 0, throttle = false, braking = false;
@@ -91,7 +91,7 @@ function addRoad() {
   scene.fog = new THREE.Fog(skyColor, isCityMap ? 85 : 145, isCityMap ? 420 : 620);
   roadGroup = new THREE.Group();
   scene.add(roadGroup);
-  const asphalt=mat(0x202832,.94,0), ground=mat(isCityMap?0x26352d:0x182c25,1,0), rail=mat(0x778b99,.38,.7);
+  const asphalt=mat(0x202832,.94,0), ground=mat(isCityMap?0x26352d:0x182c25,1,0), rail=mat(0x778b99,.38,.7);\n  roadSurfaceMaterial=asphalt;
   const road = new THREE.Mesh(new THREE.PlaneGeometry(13,2200),asphalt);
   road.rotation.x=-Math.PI/2;road.position.set(0,-.07,-1000);road.receiveShadow=true;roadGroup.add(road);
   const grass = new THREE.Mesh(new THREE.PlaneGeometry(240,2200),ground);
@@ -376,7 +376,7 @@ function resize(){
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
 }
 function startDrive(mapId=activeMap){
-  if(mapId!==activeMap) rebuildMap(mapId);\n  const preset=selectedWeather==="storm"?"storm":selectedWeather==="rain"?(selectedTime==="night"?"nightRain":"rain"):selectedTime;\n  weatherSystem?.setPreset(preset,activeMap);
+  if(mapId!==activeMap) rebuildMap(mapId);\n  const preset=selectedWeather==="storm"?"storm":selectedWeather==="rain"?(selectedTime==="night"?"nightRain":"rain"):selectedTime;\n  weatherSystem?.setPreset(preset,activeMap);\n  if(roadSurfaceMaterial){roadSurfaceMaterial.roughness=weatherSystem?.isWet?.35:.94;roadSurfaceMaterial.metalness=weatherSystem?.isWet?.22:0;}
   driving=true;paused=false;speed=0;distance=0;steering=0;score=0;closeOvertakes=0;vehiclePhysics.reset();
   // Enter immersive browser fullscreen from this user tap when supported.
   if(!document.fullscreenElement && document.documentElement.requestFullscreen){
@@ -562,7 +562,7 @@ document.querySelectorAll(".map-option").forEach(option=>option.addEventListener
 }));
 document.querySelector("#map-back").addEventListener("click",()=>document.querySelector("#map-select").classList.add("hidden"));
 document.querySelector("#time-choice").addEventListener("change",e=>{selectedTime=e.target.value;});\ndocument.querySelector("#weather-choice").addEventListener("change",e=>{selectedWeather=e.target.value;});\ndocument.querySelector("#confirm-map").addEventListener("click",()=>{startEngineAudio();startDrive(selectedMap);});
-function startEngineAudio(){
+function playThunder(){if(!engineAudio)return;try{const ctx=engineAudio.ctx,osc=ctx.createOscillator(),gain=ctx.createGain(),filter=ctx.createBiquadFilter();osc.type="triangle";osc.frequency.setValueAtTime(58,ctx.currentTime);osc.frequency.exponentialRampToValueAtTime(24,ctx.currentTime+1.5);filter.type="lowpass";filter.frequency.value=140;gain.gain.setValueAtTime(.0001,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.18,ctx.currentTime+.06);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+1.8);osc.connect(filter);filter.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+1.85);}catch(_){}}\nfunction startEngineAudio(){
   if(engineAudio)return;
   try{const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;const ctx=new Ctx(),osc=ctx.createOscillator(),gain=ctx.createGain();osc.type="sawtooth";osc.frequency.value=75;gain.gain.value=.0001;osc.connect(gain);gain.connect(ctx.destination);osc.start();engineAudio={ctx,osc,gain};}catch(e){console.warn("Engine audio unavailable",e);}
 }
