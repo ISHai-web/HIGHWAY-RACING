@@ -1,4 +1,4 @@
-name: HIGHWAY RACING branch checks
+name: HIGHWAY RACING quality checks
 on:
   push:
     branches: ["**"]
@@ -13,10 +13,21 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Install browser test dependencies
+        run: |
+          npm install
+          npx playwright install --with-deps chromium
       - name: Check JavaScript and run physics tests
         run: |
           node --check src/main.js
-          node --check src/garage.js\n          node --check src/environment.js
+          node --check src/garage.js
+          node --check src/environment.js
           node --check src/vehicle-physics.js
           node --check src/game-settings.js
           node --test tests/vehicle-physics.test.mjs tests/traffic-ai.test.mjs tests/road-surface.test.mjs
+      - name: Start local game server
+        run: |
+          python -m http.server 4173 --bind 127.0.0.1 > /tmp/highway-racing-server.log 2>&1 &
+          sleep 3
+      - name: Play game in headless Chromium
+        run: npm run test:smoke
