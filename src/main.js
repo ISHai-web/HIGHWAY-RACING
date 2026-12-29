@@ -130,7 +130,7 @@ function init() {
   scene=new THREE.Scene();
   scene.background=new THREE.Color(0x9bb4c5);
   scene.fog=new THREE.Fog(0x9bb4c5,100,470);
-  camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,2600);
+  camera=new THREE.PerspectiveCamera(56,innerWidth/innerHeight,.1,2600);
   camera.position.set(0,5.5,10);
   renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:"high-performance"});
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
@@ -156,8 +156,14 @@ function resize(){
 }
 function startDrive(){
   driving=true;paused=false;speed=0;distance=0;
+  // Enter immersive browser fullscreen from this user tap when supported.
+  if(!document.fullscreenElement && document.documentElement.requestFullscreen){
+    document.documentElement.requestFullscreen({navigationUI:"hide"}).then(()=>{
+      if(screen.orientation?.lock) screen.orientation.lock("landscape").catch(()=>{});
+    }).catch(()=>{});
+  }
   car.position.set(0,0,0);car.rotation.set(0,0,0);
-  camera.position.set(0,5.3,10);
+  camera.position.set(0,3.8,7.2);
   document.body.classList.add("driving");
   menu.classList.add("menu-hidden");
   hud.classList.remove("hidden");
@@ -189,15 +195,15 @@ function update(dt){
   const right=keys.ArrowRight||keys.KeyD;
   const target=(left?-1:0)+(right?1:0)+steerInput;
   steering=THREE.MathUtils.damp(steering,THREE.MathUtils.clamp(target,-1,1),7,dt);
-  const move=speed*.075*dt;
+  // Speed is displayed in km/h; convert to metres per second for world movement.\n  const move=(speed/3.6)*dt;
   car.position.z-=move;
   distance+=move;
   car.position.x=THREE.MathUtils.clamp(car.position.x+steering*(.9+speed/150)*dt,-4.65,4.65);
   car.rotation.y=THREE.MathUtils.damp(car.rotation.y,-steering*.13,5,dt);
   wheels.forEach(w=>w.rotation.x-=move*1.7);
-  const desired=new THREE.Vector3(car.position.x*.72,5.1+speed*.003,car.position.z+9.5);
+  const desired=new THREE.Vector3(car.position.x*.72,3.7+speed*.0025,car.position.z+6.8);
   camera.position.lerp(desired,1-Math.exp(-4.2*dt));
-  cameraTarget.set(car.position.x*.35,1.05,car.position.z-10);
+  cameraTarget.set(car.position.x*.35,1.0,car.position.z-8);
   camera.lookAt(cameraTarget);
   speedReadout.textContent=String(Math.round(speed));
   gearReadout.textContent=speed<1?"N":speed<35?"1":speed<75?"2":speed<120?"3":speed<170?"4":"5";
