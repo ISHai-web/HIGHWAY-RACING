@@ -184,9 +184,9 @@ function addTraffic() {
 }
 function updateTraffic(dt,playerSpeed){
   const laneX=[-4.875,-1.625,1.625,4.875];
-  const playerLane=laneX.reduce((best,x,i)=>Math.abs((car.position.x-roadGroup.position.x)-x)<Math.abs((car.position.x-roadGroup.position.x)-laneX[best])?i:best,0);
-  const playerTraffic={position:{z:0},userData:{lane:playerLane,targetLane:playerLane,direction:1,speed:playerSpeed,cruiseSpeed:playerSpeed,timeHeadway:1.6,minimumGap:2}};
-  const allTraffic=[...trafficCars,playerTraffic];
+  // Traffic is simulated in fixed road-world lane coordinates. Player steering,
+  // camera movement and headlight flashes never push or pull AI vehicles sideways.
+  const allTraffic=trafficCars;
   for(let i=0;i<trafficCars.length;i++){
     const vehicle=trafficCars[i],ai=vehicle.userData;
     const localLane=ai.lane;
@@ -207,9 +207,9 @@ function updateTraffic(dt,playerSpeed){
     ai.laneChangeCooldown=Math.max(0,ai.laneChangeCooldown-dt);
     ai.laneDecisionTimer=Math.max(0,ai.laneDecisionTimer-dt);
     if(ai.laneChangeCooldown===0&&ai.laneDecisionTimer===0&&ai.targetLane===ai.lane){
-      ai.laneDecisionTimer=GAME_SETTINGS.traffic.laneCheckIntervalSeconds;
+      ai.laneDecisionTimer=nextLaneChangeDelay(Math.random());
       const laneOptions=ai.direction===1?[0,1]:[2,3];
-      const candidates=laneOptions.filter(lane=>lane!==ai.lane && !(ai.direction===1&&lane===playerLane&&ai.lane!==playerLane));
+      const candidates=laneOptions.filter(lane=>lane!==ai.lane);
       let bestLane=ai.lane,bestAdvantage=GAME_SETTINGS.traffic.mobilMinimumAdvantageMps2;
       for(const candidate of candidates){
         const advantage=laneChangeAdvantage(vehicle,candidate,allTraffic,ai.direction);
@@ -224,12 +224,12 @@ function updateTraffic(dt,playerSpeed){
       }else if(ai.laneChangePhase===2){
         ai.laneChangeProgress+=dt;
         const t=THREE.MathUtils.clamp(ai.laneChangeProgress/GAME_SETTINGS.traffic.laneChangeDurationSeconds,0,1);
-        const fromX=roadGroup.position.x+laneX[ai.lane],toX=roadGroup.position.x+laneX[ai.targetLane];
+        const fromX=laneX[ai.lane],toX=laneX[ai.targetLane];
         vehicle.position.x=THREE.MathUtils.lerp(fromX,toX,t*t*(3-2*t));
-        if(t>=1){ai.lane=ai.targetLane;ai.laneChangePhase=0;ai.laneChangeCooldown=GAME_SETTINGS.traffic.laneChangeCooldownSeconds;ai.laneDecisionTimer=GAME_SETTINGS.traffic.laneCheckIntervalSeconds;}
+        if(t>=1){ai.lane=ai.targetLane;ai.laneChangePhase=0;ai.laneChangeCooldown=nextLaneChangeDelay(Math.random());ai.laneDecisionTimer=nextLaneChangeDelay(Math.random());}
       }
     }else{
-      const laneTarget=roadGroup.position.x+laneX[ai.lane];
+      const laneTarget=laneX[ai.lane];
       vehicle.position.x=THREE.MathUtils.damp(vehicle.position.x,laneTarget,3.2,dt);
     }
     const relativeSpeed=ai.direction===1?playerSpeed-ai.speed:playerSpeed+ai.speed;
@@ -247,7 +247,7 @@ function updateTraffic(dt,playerSpeed){
       ai.cruiseSpeed=(GAME_SETTINGS.traffic.desiredSpeedMinimumKmh+Math.random()*(GAME_SETTINGS.traffic.desiredSpeedMaximumKmh-GAME_SETTINGS.traffic.desiredSpeedMinimumKmh))/3.6;
       ai.laneChangeCooldown=GAME_SETTINGS.traffic.laneChangeCooldownSeconds;
       ai.laneDecisionTimer=GAME_SETTINGS.traffic.laneCheckIntervalSeconds;ai.laneChangePhase=0;ai.laneChangeProgress=0;
-      vehicle.position.x=roadGroup.position.x+laneX[lane];
+      vehicle.position.x=laneX[lane];
       vehicle.position.z=-200-Math.random()*100;ai.passed=false;
       vehicle.rotation.y=ai.direction===1?0:Math.PI;
     }
@@ -303,7 +303,7 @@ function startDrive(){
   car.position.set(-4.875,0,0);car.rotation.set(0,0,0);if(carBody){carBody.rotation.set(0,0,0);carBody.position.set(0,0,0);}
   collisionCooldown=0;collisionKick=0;
   roadGroup.position.set(0,0,0);
-  trafficCars.forEach((vehicle,i)=>{const lane=i%4;vehicle.userData.lane=lane;vehicle.userData.targetLane=lane;vehicle.userData.laneChangeCooldown=GAME_SETTINGS.traffic.laneChangeCooldownSeconds;vehicle.userData.laneDecisionTimer=GAME_SETTINGS.traffic.laneCheckIntervalSeconds;vehicle.userData.laneChangePhase=0;vehicle.userData.laneChangeProgress=0;vehicle.userData.passed=false;vehicle.position.set([-4.875,-1.625,1.625,4.875][lane],0,-200-Math.floor(i/4)*45);vehicle.rotation.y=vehicle.userData.direction===1?0:Math.PI;});
+  trafficCars.forEach((vehicle,i)=>{const lane=i%4;vehicle.userData.lane=lane;vehicle.userData.targetLane=lane;vehicle.userData.laneChangeCooldown=nextLaneChangeDelay(Math.random());vehicle.userData.laneDecisionTimer=nextLaneChangeDelay(Math.random());vehicle.userData.laneChangePhase=0;vehicle.userData.laneChangeProgress=0;vehicle.userData.passed=false;vehicle.position.set([-4.875,-1.625,1.625,4.875][lane],0,-200-Math.floor(i/4)*45);vehicle.rotation.y=vehicle.userData.direction===1?0:Math.PI;});
   camera.position.set(0,4.0,8.2);
   cameraTarget.set(0,1.05,-7.5);
   cameraInitialized = false;
@@ -342,9 +342,8 @@ function update(dt){
   const roadBumps=[frontLeft.height,frontRight.height,rearLeft.height,rearRight.height];
   const manualSteering=Math.abs(target)>.05;
   const ownLanes=[-4.875,-1.625];
-  const relativeX=car.position.x-roadGroup.position.x;
-  const laneCenter=ownLanes.reduce((best,lane)=>Math.abs(relativeX-lane)<Math.abs(relativeX-best)?lane:best,ownLanes[0]);
-  const laneOffset=manualSteering?0:relativeX-laneCenter;
+  const laneCenter=ownLanes.reduce((best,lane)=>Math.abs(car.position.x-lane)<Math.abs(car.position.x-best)?lane:best,ownLanes[0]);
+  const laneOffset=manualSteering?0:car.position.x-laneCenter;
   const state=vehiclePhysics.step(dt,{throttle:accel,brake,steer:target,surfaceGrip,roadBumps,headingError:manualSteering?0:car.rotation.y,laneOffset});
   playerBrakeLights.forEach(light=>light.material.emissiveIntensity=brake?2.6:.05);
   speed=state.kmh;
@@ -357,14 +356,15 @@ function update(dt){
   car.rotation.y+=state.yawRate*dt;
   const travelHeading=(previousHeading+car.rotation.y)*.5;
   const lateralMove=state.lateralSpeed*dt;
-  const worldShiftX=Math.sin(travelHeading)*move-Math.cos(travelHeading)*lateralMove;
+  // Move the actual car across the fixed road. Previously the road and traffic
+  // were shifted together, which made steering look like the world was sliding.
+  // Three.js forward is -Z, so negative yaw (right steer) moves toward +X.
+  const worldShiftX=-Math.sin(travelHeading)*move-Math.cos(travelHeading)*lateralMove;
   distance+=move;
   score+=move*.1;
   const roadHalfWidth=GAME_SETTINGS.steering.roadHalfWidthMeters-GAME_SETTINGS.steering.roadEdgeMarginMeters;
-  const proposedRoadX=roadGroup.position.x+worldShiftX;
-  const proposedPlayerOffset=car.position.x-proposedRoadX;
-  const constrainedOffset=THREE.MathUtils.clamp(proposedPlayerOffset,-roadHalfWidth,roadHalfWidth);
-  roadGroup.position.x=car.position.x-constrainedOffset;
+  car.position.x=THREE.MathUtils.clamp(car.position.x+worldShiftX,-roadHalfWidth,roadHalfWidth);
+  roadGroup.position.x=0;
   roadGroup.position.z=distance%2200;
   updateTraffic(dt,state.speed);
   // Predictive overlap check: apply one impact, then a short cooldown to avoid repeated damage.
