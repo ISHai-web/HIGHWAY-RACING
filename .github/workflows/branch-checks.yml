@@ -16,7 +16,7 @@ jobs:
       - name: Check JavaScript and run physics tests
         run: |
           node --check src/main.js
-          node --check src/garage.js
+          node --check src/garage.js\n          node --check src/environment.js
           node --check src/vehicle-physics.js
           node --check src/game-settings.js
           node --test tests/vehicle-physics.test.mjs tests/traffic-ai.test.mjs tests/road-surface.test.mjs
