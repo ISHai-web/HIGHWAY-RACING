@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { carFollowingAcceleration, isLaneChangeSafe } from "../src/traffic-ai.js";
+import { carFollowingAcceleration, isLaneChangeSafe, laneChangeAdvantage } from "../src/traffic-ai.js";
 
 const vehicle=(lane,z,direction=1)=>({position:{z},userData:{lane,direction}});
 
@@ -26,4 +26,18 @@ test("lane change is allowed when the target lane has safe gaps",()=>{
 test("opposing traffic does not block a same-direction lane-change check",()=>{
   const self=vehicle(0,-100),opposing=vehicle(1,-102,-1);
   assert.equal(isLaneChangeSafe(1,self,[self,opposing],1),true);
+});
+
+test("lane selection prefers a clear lane when the current lane is blocked",()=>{
+  const self=vehicle(0,-100);
+  self.userData.speed=25;self.userData.cruiseSpeed=30;self.userData.timeHeadway=1.3;self.userData.minimumGap=6;
+  const slow=vehicle(0,-125);slow.userData.speed=8;
+  assert.ok(laneChangeAdvantage(self,1,[self,slow],1)>.28);
+});
+test("lane selection rejects an unsafe target even when it looks faster",()=>{
+  const self=vehicle(0,-100);
+  self.userData.speed=25;self.userData.cruiseSpeed=30;
+  const slow=vehicle(0,-125);slow.userData.speed=8;
+  const rear=vehicle(1,-85);rear.userData.speed=30;
+  assert.equal(laneChangeAdvantage(self,1,[self,slow,rear],1),-Infinity);
 });
