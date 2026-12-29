@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { VehiclePhysics } from "./vehicle-physics.js";
-import { carFollowingAcceleration, isLaneChangeSafe } from "./traffic-ai.js";
+import { carFollowingAcceleration, laneChangeAdvantage } from "./traffic-ai.js";
 import { ROAD_FEATURES, sampleRoadSurface } from "./road-surface.js";
 
 const canvas = document.querySelector("#world");
@@ -161,10 +161,15 @@ function addTraffic() {
     const lane=i%4;
     vehicle.rotation.y=direction===1?0:Math.PI;
     vehicle.position.set(laneX[lane],0,-80-i*78);
+    const driverProfile=i%3;
     vehicle.userData={
       lane,targetLane:lane,direction,
       speed:direction===1?20+Math.random()*9:19+Math.random()*10,
       cruiseSpeed:direction===1?23+Math.random()*9:21+Math.random()*9,
+      timeHeadway:[1.75,1.35,1.05][driverProfile],
+      minimumGap:[8,6,4.8][driverProfile],
+      frontSafetyGap:[31,26,22][driverProfile],
+      rearSafetyGap:[24,20,18][driverProfile],
       decisionTimer:1+Math.random()*2,
       brake:0,brakeLights,indicatorLights
     };
@@ -188,7 +193,7 @@ function updateTraffic(dt,playerSpeed){
         if(gap<frontGap){frontGap=gap;leader=od;}
       }
     }
-    const accel=carFollowingAcceleration(ai.speed,ai.cruiseSpeed,frontGap,leader?ai.speed-leader.speed:0);
+    const accel=carFollowingAcceleration(ai.speed,ai.cruiseSpeed,frontGap,leader?ai.speed-leader.speed:0,{timeHeadway:ai.timeHeadway,minimumGap:ai.minimumGap});
     ai.speed=THREE.MathUtils.clamp(ai.speed+accel*dt,ai.direction===1?8:18,ai.cruiseSpeed);
     ai.brake=accel<-1.2?1:0;
     for(const light of ai.brakeLights)light.material.emissiveIntensity=ai.brake?2.2:.08;
@@ -197,15 +202,13 @@ function updateTraffic(dt,playerSpeed){
     ai.decisionTimer-=dt;
     if(ai.direction===1&&ai.decisionTimer<=0){
       ai.decisionTimer=1.1+Math.random()*1.4;
-      if(frontGap<Math.max(25,ai.speed*1.6)){
-        const candidates=[0,1].filter(lane=>lane!==ai.lane);
-        for(const candidate of candidates){
-          if(isLaneChangeSafe(candidate,vehicle,trafficCars,ai.direction)){
-            ai.targetLane=candidate;
-            break;
-          }
-        }
+      const candidates=[0,1].filter(lane=>lane!==ai.lane);
+      let bestLane=ai.lane,bestAdvantage=.28;
+      for(const candidate of candidates){
+        const advantage=laneChangeAdvantage(vehicle,candidate,trafficCars,ai.direction);
+        if(advantage>bestAdvantage){bestAdvantage=advantage;bestLane=candidate;}
       }
+      if(bestLane!==ai.lane)ai.targetLane=bestLane;
     }
     if(ai.targetLane!==ai.lane){
       const targetX=roadGroup.position.x+laneX[ai.targetLane];
