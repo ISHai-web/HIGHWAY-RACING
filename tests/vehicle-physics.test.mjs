@@ -57,3 +57,13 @@ test("rough surfaces reduce available cornering grip",()=>{
   for(let i=0;i<90;i++){dry.step(1/60,{throttle:true,steer:1});rough.step(1/60,{throttle:true,steer:1,surfaceGrip:.72});}
   assert.ok(Math.abs(rough.snapshot().lateralAcceleration)<=Math.abs(dry.snapshot().lateralAcceleration)+1e-6);
 });
+
+test("released steering returns the heading toward straight ahead",()=>{
+  const car=new VehiclePhysics();
+  for(let i=0;i<900;i++)car.step(1/60,{throttle:true});
+  let heading=0;
+  for(let i=0;i<90;i++){const state=car.step(1/60,{throttle:true,steer:1});heading+=state.yawRate/60;}
+  const turned=Math.abs(heading);
+  for(let i=0;i<240;i++){const state=car.step(1/60,{throttle:true,steer:0,headingError:heading,laneOffset:.6});heading+=state.yawRate/60;}
+  assert.ok(Math.abs(heading)<turned,"lane assist should bring the car back toward straight");
+});
