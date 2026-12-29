@@ -10,7 +10,7 @@
   <meta name="description" content="HIGHWAY RACING — a premium 3D driving experience.">
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./src/styles.css?v=6">
+  <link rel="stylesheet" href="./src/styles.css?v=8">
   <title>HIGHWAY RACING</title>
   <script type="importmap">
     {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}
@@ -21,7 +21,7 @@
     <div class="loading-brand">HIGHWAY <span>RACING</span></div>
     <div class="loading-track"><div id="loading-progress"></div></div>
     <div id="loading-label">INITIALIZING EXPERIENCE · 0%</div>
-    <small>CREATED BY ASHFAQ AHMED</small>
+    <small>MADE BY ASHFAQ Khan</small>
   </div>
   <canvas id="world" aria-label="3D driving scene"></canvas>
   <div class="vignette"></div>
@@ -35,7 +35,7 @@
       <h1>HIGHWAY<br><em>RACING</em></h1>
       <p class="hero-copy">Own the road. Find your line.<br>Drive beyond the ordinary.</p>
       <div class="menu-actions">
-        <button class="primary-action" id="play-button"><span>▶</span> START FREE DRIVE</button>
+        <button class="primary-action" id="play-button"><span>▶</span> CHOOSE YOUR MAP</button>
         <button class="secondary-action" data-panel="garage">GARAGE <b>↗</b></button>
         <button class="secondary-action" data-panel="settings">SETTINGS <b>↗</b></button>
       </div>
@@ -43,7 +43,7 @@
     </section>
   </main>
   <footer class="bottom-bar">
-    <span>CREATED BY <b>ASHFAQ AHMED</b></span>
+    <span>MADE BY <b>ASHFAQ Khan</b></span>
     <a href="https://www.tiktok.com/@ifxrich?_r=1&_t=ZS-9Cbofg7QMjq" target="_blank" rel="noopener">TIKTOK ↗</a>
     <span class="device-note">LANDSCAPE EXPERIENCE</span>
   </footer>
@@ -66,6 +66,28 @@
     </div>
     <div class="control-hint">HOLD TO DRIVE · WASD / ARROW KEYS ALSO WORK</div>
   </section>
+  <section id="map-select" class="map-select hidden" role="dialog" aria-modal="true" aria-labelledby="map-select-title">
+    <div class="map-select-card">
+      <p class="eyebrow">CHOOSE YOUR DESTINATION</p>
+      <h2 id="map-select-title">SELECT MAP</h2>
+      <div class="map-options">
+        <button class="map-option" data-map="city" aria-pressed="false">
+          <span class="map-art city-art"><i></i><b></b><em></em></span>
+          <strong>MODERN CITY</strong>
+          <small>Urban roads · shops · city lights</small>
+        </button>
+        <button class="map-option selected" data-map="highway" aria-pressed="true">
+          <span class="map-art highway-art"><i></i><b></b><em></em></span>
+          <strong>OPEN HIGHWAY</strong>
+          <small>Open roads · hills · long-distance drive</small>
+        </button>
+      </div>
+      <div class="map-select-actions">
+        <button id="map-back" class="secondary-action">BACK</button>
+        <button id="confirm-map" class="primary-action">START DRIVING</button>
+      </div>
+    </div>
+  </section>
   <section id="pause-layer" class="pause-layer hidden" role="dialog" aria-modal="true">
     <div class="pause-card">
       <p class="eyebrow">DRIVE PAUSED</p>
@@ -83,6 +105,6 @@
       <p id="notice-copy">The 3D garage is not included in this driving test yet.</p>
     </div>
   </section>
-  <script type="module" src="./src/main.js?v=18"></script>
+  <script type="module" src="./src/main.js?v=19"></script>
 </body>
 </html>

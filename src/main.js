@@ -21,6 +21,8 @@ const trafficCars = [];
 let driving = false, paused = false, speed = 0, distance = 0;
 let steering = 0, steerInput = 0, throttle = false, braking = false;
 let cameraInitialized = false;
+let activeMap = "highway";
+let selectedMap = "highway";
 let collisionCooldown = 0, collisionKick = 0, score = 0, closeOvertakes = 0, previousOvertakeDistance = 0, playerBrakeLights = [];
 let engineAudio = null;
 const cameraOffset = new THREE.Vector3(0,3.9,8.2);
@@ -79,9 +81,13 @@ function buildCar() {
   return group;
 }
 function addRoad() {
+  const isCityMap = activeMap === "city";
+  const skyColor = isCityMap ? 0x9bb4c5 : 0x91aebe;
+  scene.background = new THREE.Color(skyColor);
+  scene.fog = new THREE.Fog(skyColor, isCityMap ? 85 : 145, isCityMap ? 420 : 620);
   roadGroup = new THREE.Group();
   scene.add(roadGroup);
-  const asphalt=mat(0x202832,.94,0), ground=mat(0x14251f,1,0), rail=mat(0x778b99,.38,.7);
+  const asphalt=mat(0x202832,.94,0), ground=mat(isCityMap?0x26352d:0x182c25,1,0), rail=mat(0x778b99,.38,.7);
   const road = new THREE.Mesh(new THREE.PlaneGeometry(13,2200),asphalt);
   road.rotation.x=-Math.PI/2;road.position.set(0,-.07,-1000);road.receiveShadow=true;roadGroup.add(road);
   const grass = new THREE.Mesh(new THREE.PlaneGeometry(240,2200),ground);
@@ -112,9 +118,11 @@ function addRoad() {
     const edgeX=side*6.48;
     const edge=new THREE.Mesh(new THREE.BoxGeometry(.12,.025,2200),yellow);
     edge.position.set(edgeX,.012,-1000);roadGroup.add(edge);
-    box(roadGroup,[.22,.18,2200],[side*6.62,.04,-1000],curb);
-    const footpath=new THREE.Mesh(new THREE.PlaneGeometry(2.25,2200),sidewalk);
-    footpath.rotation.x=-Math.PI/2;footpath.position.set(side*7.82,-.035,-1000);footpath.receiveShadow=true;roadGroup.add(footpath);
+    if(isCityMap){
+      box(roadGroup,[.22,.18,2200],[side*6.62,.04,-1000],curb);
+      const footpath=new THREE.Mesh(new THREE.PlaneGeometry(2.25,2200),sidewalk);
+      footpath.rotation.x=-Math.PI/2;footpath.position.set(side*7.82,-.035,-1000);footpath.receiveShadow=true;roadGroup.add(footpath);
+    }
     // Repeated street lamps add scale and depth along the route.
     for(let z=-18;z>-2100;z-=72){
       box(roadGroup,[.13,5.1,.13],[side*8.9,2.5,z],rail);
@@ -128,6 +136,7 @@ function addRoad() {
   for(let i=0;i<110;i++){
     const z=-i*19-15;
     for(const side of [-1,1]){
+      if(!isCityMap) continue;
       const x=side*(10+Math.random()*9);
       if(i%2===0){
         const h=8+Math.random()*24,w=5+Math.random()*7;
@@ -169,11 +178,26 @@ function addRoad() {
       box(roadGroup,[.08,.48,.03],[signX-side*.35,2.25,z-7.92],reflectorMat);
     }
   }
-  // Distant mountain silhouettes.
-  const hillMat=mat(0x253a3d,1,0);
-  for(let i=0;i<24;i++){
+  // The city is enclosed by a denser skyline; the highway opens into hills and guardrails.
+  const hillMat=mat(isCityMap?0x42565d:0x253a3d,1,0);
+  if(!isCityMap){
+    const barrierMat=mat(0x87939a,.55,.5);
+    for(const side of [-1,1]){
+      for(let z=-12;z>-2150;z-=8){
+        box(roadGroup,[.16,.72,8],[side*7.05,.42,z],barrierMat);
+        if(Math.abs(z)%32<8) box(roadGroup,[.2,.12,.18],[side*6.94,.86,z],reflectorMat);
+      }
+      for(let i=0;i<54;i++){
+        const z=-i*39-25, x=side*(13+Math.random()*15);
+        const trunk=box(roadGroup,[.35,2.2,.35],[x,1.0,z],trunkMat);
+        const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.8+Math.random()*.8,1),treeMat);
+        crown.position.set(x,3.2,z);roadGroup.add(crown);
+      }
+    }
+  }
+  for(let i=0;i<(isCityMap?10:24);i++){
     const hill=new THREE.Mesh(new THREE.ConeGeometry(12+Math.random()*18,18+Math.random()*28,5),hillMat);
-    hill.position.set((i%2?1:-1)*(35+Math.random()*55),5,-i*85-40);
+    hill.position.set((i%2?1:-1)*(isCityMap?95:35+Math.random()*55),5,-i*(isCityMap?190:85)-40);
     roadGroup.add(hill);
   }
   // Keep one full extra environment segment ahead so the road never runs out
@@ -300,6 +324,14 @@ function updateTraffic(dt,playerSpeed){
     }
   }
 }
+function rebuildMap(mapId){
+  activeMap = mapId === "city" ? "city" : "highway";
+  if(roadGroup){scene.remove(roadGroup);roadGroup=null;}
+  for(const vehicle of trafficCars) scene.remove(vehicle);
+  trafficCars.length=0;
+  addRoad();
+  addTraffic();
+}
 function init() {
   scene=new THREE.Scene();
   scene.background=new THREE.Color(0x9bb4c5);
@@ -339,7 +371,8 @@ function resize(){
   renderer.setSize(innerWidth,innerHeight);
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
 }
-function startDrive(){
+function startDrive(mapId=activeMap){
+  if(mapId!==activeMap) rebuildMap(mapId);
   driving=true;paused=false;speed=0;distance=0;steering=0;score=0;closeOvertakes=0;vehiclePhysics.reset();
   // Enter immersive browser fullscreen from this user tap when supported.
   if(!document.fullscreenElement && document.documentElement.requestFullscreen){
@@ -360,9 +393,11 @@ function startDrive(){
   pauseLayer.classList.add("hidden");
   document.querySelector(".topbar").classList.add("menu-hidden");
   document.querySelector(".bottom-bar").classList.add("menu-hidden");
+  document.querySelector("#map-select").classList.add("hidden");
 }
 function returnToMenu(){
   driving=false;paused=false;speed=0;
+  document.querySelector("#map-select").classList.add("hidden");
   document.body.classList.remove("driving");
   menu.classList.remove("menu-hidden");
   hud.classList.add("hidden");
@@ -503,7 +538,25 @@ try{
   console.error("3D initialization failed:",error);
   label.textContent="3D GRAPHICS UNAVAILABLE — PLEASE RELOAD";
 }
-document.querySelector("#play-button").addEventListener("click",()=>{startEngineAudio();startDrive();});
+document.querySelector("#play-button").addEventListener("click",()=>{
+  selectedMap=activeMap;
+  document.querySelectorAll(".map-option").forEach(option=>{
+    const selected=option.dataset.map===selectedMap;
+    option.classList.toggle("selected",selected);
+    option.setAttribute("aria-pressed",String(selected));
+  });
+  document.querySelector("#map-select").classList.remove("hidden");
+});
+document.querySelectorAll(".map-option").forEach(option=>option.addEventListener("click",()=>{
+  selectedMap=option.dataset.map;
+  document.querySelectorAll(".map-option").forEach(item=>{
+    const selected=item===option;
+    item.classList.toggle("selected",selected);
+    item.setAttribute("aria-pressed",String(selected));
+  });
+}));
+document.querySelector("#map-back").addEventListener("click",()=>document.querySelector("#map-select").classList.add("hidden"));
+document.querySelector("#confirm-map").addEventListener("click",()=>{startEngineAudio();startDrive(selectedMap);});
 function startEngineAudio(){
   if(engineAudio)return;
   try{const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;const ctx=new Ctx(),osc=ctx.createOscillator(),gain=ctx.createGain();osc.type="sawtooth";osc.frequency.value=75;gain.gain.value=.0001;osc.connect(gain);gain.connect(ctx.destination);osc.start();engineAudio={ctx,osc,gain};}catch(e){console.warn("Engine audio unavailable",e);}

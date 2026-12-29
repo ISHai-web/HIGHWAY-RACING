@@ -59,3 +59,29 @@ body.collision-hit .drive-hud:after{
 
 /* Guide update: score HUD and impact feedback */
 #score-value{color:#7de5ff;font-variant-numeric:tabular-nums}.collision-hit #world{filter:brightness(.72) saturate(1.5)}
+
+/* Map selection */
+.map-select{position:fixed;z-index:8;inset:0;display:grid;place-items:center;padding:22px;background:#02060beF;backdrop-filter:blur(10px)}
+.map-select.hidden{display:none}
+.map-select-card{width:min(760px,100%);padding:clamp(22px,4vw,38px);background:linear-gradient(145deg,#101f2e,#07111c);border:1px solid #64dfff66;box-shadow:0 28px 100px #000b}
+.map-select-card h2{font-size:clamp(25px,4vw,36px);letter-spacing:3px;margin:0 0 22px}
+.map-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.map-option{min-width:0;padding:10px;text-align:left;color:#eef8ff;background:#091521;border:1px solid #ffffff24;cursor:pointer;display:flex;flex-direction:column;gap:8px}
+.map-option.selected{border-color:#65e3ff;box-shadow:0 0 0 1px #65e3ff55,0 0 26px #39c9ef22;background:#102638}
+.map-option strong{font-size:12px;letter-spacing:1.5px}
+.map-option small{font-size:10px;color:#9eafbf;line-height:1.4}
+.map-art{height:116px;position:relative;overflow:hidden;display:block;background:linear-gradient(#6c9caf 0%,#b0c4c5 52%,#283d3a 53%,#14232b 100%)}
+.map-art:before{content:"";position:absolute;left:0;right:0;bottom:0;height:48%;background:linear-gradient(90deg,#1d2830 0 39%,#28343d 39% 61%,#1d2830 61%);clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}
+.map-art:after{content:"";position:absolute;left:49%;top:55%;height:45%;width:2px;background:repeating-linear-gradient(to bottom,#f3d98b 0 9px,transparent 9px 17px)}
+.city-art{background:linear-gradient(#668fa5 0%,#bac9c5 57%,#344b43 58%,#15242a 100%)}
+.city-art i,.city-art b,.city-art em{position:absolute;bottom:43%;width:17%;background:linear-gradient(90deg,#344b5c,#263746);border-top:3px solid #8ea4ad}
+.city-art i{height:70%;left:8%}.city-art b{height:88%;left:29%}.city-art em{height:61%;right:9%}
+.highway-art{background:linear-gradient(#7fa9bf 0%,#c4d1c5 55%,#415c4c 56%,#1b3028 100%)}
+.highway-art:before{background:linear-gradient(90deg,#31453d,#3b5746 24%,#27333b 24% 76%,#3b5746 76%,#31453d)}
+.highway-art i,.highway-art b,.highway-art em{position:absolute;bottom:39%;width:28%;height:42%;background:#526b58;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.highway-art i{left:0}.highway-art b{left:36%;height:52%}.highway-art em{right:0}
+.map-select-actions{display:flex;justify-content:space-between;gap:12px;margin-top:22px}
+.map-select-actions button{min-height:46px;padding:0 18px;cursor:pointer}
+.map-select-actions .secondary-action{width:35%}
+.map-select-actions .primary-action{width:65%;text-align:center}
+@media(max-width:560px){.map-select-card{padding:18px}.map-options{gap:8px}.map-art{height:88px}.map-option{padding:7px}.map-option strong{font-size:10px}.map-option small{font-size:9px}.map-select-actions button{font-size:10px}}
