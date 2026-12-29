@@ -10,7 +10,7 @@
   <meta name="description" content="HIGHWAY RACING — a premium 3D driving experience.">
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./src/styles.css?v=8">
+  <link rel="stylesheet" href="./src/styles.css?v=9">
   <title>HIGHWAY RACING</title>
   <script type="importmap">
     {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}
@@ -105,6 +105,14 @@
       <p id="notice-copy">The 3D garage is not included in this driving test yet.</p>
     </div>
   </section>
-  <script type="module" src="./src/main.js?v=19"></script>
+  <section id="garage-screen" class="garage-screen hidden" aria-label="Vehicle garage">
+<div class="garage-top"><div><span class="garage-kicker">HIGHWAY RACING / COLLECTION</span><h2>YOUR GARAGE</h2></div><div class="garage-wallet"><small>AVAILABLE CREDITS</small><strong id="garage-wallet">500,000 CR</strong></div><button id="garage-close" class="garage-close" aria-label="Close garage">×</button></div>
+<div class="garage-left"><span class="garage-kicker">MANUFACTURER / MODEL</span><h3 id="garage-car-name">TOYOTA SUPRA</h3><p id="garage-car-subtitle">JAPANESE STREET ICON</p>
+<div class="garage-counter"><button id="garage-prev" aria-label="Previous car">‹</button><strong id="garage-car-count">01 / 10</strong><button id="garage-next" aria-label="Next car">›</button></div>
+<div class="garage-color-title">PAINT FINISH</div><div class="garage-swatches" id="garage-swatches">
+<button data-color="#087fae" style="--swatch:#087fae" aria-label="Ocean blue"></button><button data-color="#f0f1ed" style="--swatch:#f0f1ed" aria-label="Pearl white"></button><button data-color="#161b24" style="--swatch:#161b24" aria-label="Midnight black"></button><button data-color="#bd2735" style="--swatch:#bd2735" aria-label="Racing red"></button><button data-color="#d6b92c" style="--swatch:#d6b92c" aria-label="Solar yellow"></button><button data-color="#5c6c7b" style="--swatch:#5c6c7b" aria-label="Titanium grey"></button><button data-color="#24845c" style="--swatch:#24845c" aria-label="Emerald green"></button><button data-color="#684b9a" style="--swatch:#684b9a" aria-label="Royal purple"></button></div>
+<div class="garage-car-status"><span id="garage-car-price">FREE</span><small id="garage-car-owned">AVAILABLE</small></div><button id="garage-action" class="garage-buy">SELECT CAR <span>→</span></button><button id="garage-drive" class="garage-drive">DRIVE THIS CAR</button></div>
+<div class="garage-bottom"><span>DRAG / SWIPE TO ROTATE</span><span>PHOTO MODE <b>COMING SOON</b></span><span>MADE BY ASHFAQ Khan</span></div></section>
+<script type="module" src="./src/main.js?v=20"></script>
 </body>
 </html>
