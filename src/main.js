@@ -573,6 +573,12 @@ document.querySelectorAll("[data-panel]").forEach(button=>button.addEventListene
   else showNotice(button.dataset.panel.toUpperCase(),"Graphics, sound and detailed settings will arrive in later milestones.");
 }));
 function saveGarage(){try{localStorage.setItem("hr-garage-v1",JSON.stringify({wallet:garageWallet,owned:garageOwned,selected:garageSelected,color:garageColor}));}catch(_){}}
+function applyPlayerGarageCar(){
+  const paint=materials["557998:0.25:0.72"];
+  if(paint)paint.color.set(garageColor);
+  const spec=GARAGE_CARS[garageSelected]||GARAGE_CARS[0];
+  if(car)car.scale.set(spec.width/1.95,1,spec.length/4.35);
+}
 function updateGaragePanel(){
   const spec=GARAGE_CARS[garageIndex],owned=garageOwned.includes(garageIndex);
   document.querySelector("#garage-car-name").textContent=spec.name;
@@ -588,7 +594,7 @@ function updateGaragePanel(){
 }
 function openGarage(){
   if(driving)return;
-  garageMode=true;garageIndex=garageSelected;
+  garageMode=true;garageIndex=garageSelected;applyPlayerGarageCar();
   if(roadGroup)scene.remove(roadGroup);
   trafficCars.forEach(v=>scene.remove(v));car.visible=false;
   garageExperience=createGarageShowroom(THREE,garageIndex,garageColor);
@@ -617,19 +623,19 @@ document.querySelector("#garage-close").addEventListener("click",closeGarage);
 function changeGarageCar(step){
   garageIndex=(garageIndex+step+GARAGE_CARS.length)%GARAGE_CARS.length;
   garageColor=GARAGE_CARS[garageIndex].color;
-  garageExperience.select(garageIndex,garageColor);updateGaragePanel();
+  garageExperience.select(garageIndex,garageColor);applyPlayerGarageCar();updateGaragePanel();
 }
 document.querySelector("#garage-prev").addEventListener("click",()=>changeGarageCar(-1));
 document.querySelector("#garage-next").addEventListener("click",()=>changeGarageCar(1));
 document.querySelectorAll("#garage-swatches button").forEach(button=>button.addEventListener("click",()=>{
-  garageColor=button.dataset.color;garageExperience.select(garageIndex,garageColor);
+  garageColor=button.dataset.color;garageExperience.select(garageIndex,garageColor);applyPlayerGarageCar();
   document.querySelectorAll("#garage-swatches button").forEach(b=>b.classList.toggle("active",b===button));saveGarage();
 }));
 document.querySelector("#garage-action").addEventListener("click",()=>{
   const spec=GARAGE_CARS[garageIndex];
-  if(garageOwned.includes(garageIndex)){garageSelected=garageIndex;saveGarage();updateGaragePanel();return;}
+  if(garageOwned.includes(garageIndex)){garageSelected=garageIndex;applyPlayerGarageCar();saveGarage();updateGaragePanel();return;}
   if(garageWallet<spec.price)return;
-  garageWallet-=spec.price;garageOwned.push(garageIndex);garageSelected=garageIndex;saveGarage();updateGaragePanel();
+  garageWallet-=spec.price;garageOwned.push(garageIndex);garageSelected=garageIndex;applyPlayerGarageCar();saveGarage();updateGaragePanel();
 });
 document.querySelector("#garage-drive").addEventListener("click",()=>{
   closeGarage();selectedMap=activeMap;document.querySelector("#play-button").click();
