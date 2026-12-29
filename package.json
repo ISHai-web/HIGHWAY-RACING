@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "test:smoke": "node tests/game-smoke.mjs",
-    "test:physics": "node --test tests/vehicle-physics.test.mjs"
+    "test:physics": "node --test tests/vehicle-physics.test.mjs tests/traffic-ai.test.mjs tests/road-surface.test.mjs"
   },
   "devDependencies": {
     "playwright": "1.58.0",
