@@ -1,3 +1,5 @@
+import { GAME_SETTINGS } from "./game-settings.js";
+
 // Lightweight sports-car dynamics for mobile browsers.
 // Based on a dynamic bicycle model with drivetrain, tyre-force limits,
 // aerodynamic drag, speed-sensitive steering and spring-damper wheel animation.
@@ -9,7 +11,7 @@ export class VehiclePhysics {
     this.mass=1550;
     this.wheelRadius=.34;
     this.wheelbase=2.7;
-    this.maxSpeed=240/3.6;
+    this.maxSpeed=GAME_SETTINGS.speed.topSpeedKmh/3.6;
     this.gears=[3.20,2.10,1.52,1.18,.92,.74];
     this.finalDrive=3.42;
     this.efficiency=.88;
@@ -71,17 +73,16 @@ export class VehiclePhysics {
     }
     const currentRatio=this.gears[this.gear];
     this.engineRPM=clamp(wheelRPM*currentRatio*this.finalDrive,900,6800);
-    const torque=this.torqueAt(this.engineRPM);
-    const driveForce=throttle&&this.shiftTimer===0?torque*currentRatio*this.finalDrive*this.efficiency/this.wheelRadius:0;
-    const tractionLimit=this.mass*9.81*1.02;
-    const usableDrive= Math.min(driveForce,tractionLimit);
-    const aeroDrag=.5*1.225*.68*v*v;
-    const rollingResistance=this.mass*9.81*.014;
-    let acceleration=(usableDrive-aeroDrag-rollingResistance)/this.mass;
-    if(!throttle)acceleration= -Math.min(v/Math.max(dt,.001),aeroDrag/this.mass+rollingResistance/this.mass);
+    // Step 1 guide: fixed arcade acceleration, braking and coasting in m/s².
+    // Braking takes priority over throttle, and the clamp prevents reverse motion.
+    const speedRatio=clamp(v/this.maxSpeed,0,1);
+    let acceleration;
     if(brake){
-      const brakeDecel=9.2*(1-.12*handbrake);
-      acceleration-=Math.min(brakeDecel,v/Math.max(dt,.001));
+      acceleration=-GAME_SETTINGS.speed.brakeDecelerationMps2;
+    }else if(throttle){
+      acceleration=GAME_SETTINGS.speed.throttleAccelerationMps2*(1-speedRatio*speedRatio);
+    }else{
+      acceleration=-GAME_SETTINGS.speed.coastDecelerationMps2;
     }
     const oldSpeed=this.speed;
     this.speed=clamp(this.speed+acceleration*dt,0,this.maxSpeed);
