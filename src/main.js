@@ -169,8 +169,8 @@ function addTraffic() {
       lane,targetLane:lane,direction,
       speed:(GAME_SETTINGS.traffic.desiredSpeedMinimumKmh+Math.random()*(GAME_SETTINGS.traffic.desiredSpeedMaximumKmh-GAME_SETTINGS.traffic.desiredSpeedMinimumKmh))/3.6,
       cruiseSpeed:(GAME_SETTINGS.traffic.desiredSpeedMinimumKmh+Math.random()*(GAME_SETTINGS.traffic.desiredSpeedMaximumKmh-GAME_SETTINGS.traffic.desiredSpeedMinimumKmh))/3.6,
-      timeHeadway:[1.75,1.35,1.05][driverProfile],
-      minimumGap:[8,6,4.8][driverProfile],
+      timeHeadway:GAME_SETTINGS.traffic.idmTimeHeadwaySeconds,
+      minimumGap:GAME_SETTINGS.traffic.idmMinimumGapMeters,
       frontSafetyGap:[31,26,22][driverProfile],
       rearSafetyGap:[24,20,18][driverProfile],
       laneChangeCooldown:Math.random()*GAME_SETTINGS.traffic.laneChangeCooldownSeconds,
@@ -380,8 +380,8 @@ function update(dt){
     speed=vehiclePhysics.speed*3.6;
   }
   // Chassis pitch/roll and four damped wheel travels make weight transfer visible.
-  car.rotation.x=state.bodyPitch;
-  car.rotation.z=state.bodyRoll+collisionKick;
+  carBody.rotation.x=state.bodyPitch;
+  carBody.rotation.z=state.bodyRoll+collisionKick;
   collisionKick=THREE.MathUtils.damp(collisionKick,0,7,dt);
   carBody.position.y=.01+(state.suspension[0]+state.suspension[1]+state.suspension[2]+state.suspension[3])*.25;
   const wheelSuspensionOrder=[0,2,1,3];
@@ -389,7 +389,7 @@ function update(dt){
     w.position.y=wheelBaseY[i]+state.suspension[wheelSuspensionOrder[i]];
     w.rotation.x-=state.speed*dt/.4;
   });
-  const roadWheelAngle=-state.steering*(.48/(1+state.speed/38)+.018);
+  const roadWheelAngle=-state.steering*(Math.PI/180)*GAME_SETTINGS.body.frontWheelMaximumAngleDegrees;
   frontWheels.forEach(w=>{w.rotation.y=roadWheelAngle;});
   camera.fov=THREE.MathUtils.damp(camera.fov,GAME_SETTINGS.camera.minimumFovDegrees+(GAME_SETTINGS.camera.maximumFovDegrees-GAME_SETTINGS.camera.minimumFovDegrees)*Math.min(speed/MAX_SPEED,1),2.4,dt);
   camera.updateProjectionMatrix();
@@ -409,7 +409,6 @@ function update(dt){
   gearReadout.textContent=state.gear===0?"N":String(state.gear);
   const km=Math.floor(distance/1000);
   document.querySelector("#distance-value").textContent=km+"."+Math.floor((distance%1000)/100)+" KM";
-  score+=0;
 }
 function animate(){
   requestAnimationFrame(animate);
