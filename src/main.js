@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { VehiclePhysics } from "./vehicle-physics.js";
+import { carFollowingAcceleration, isLaneChangeSafe } from "./traffic-ai.js";
 
 const canvas = document.querySelector("#world");
 const loading = document.querySelector("#loading");
@@ -18,6 +19,7 @@ const trafficCars = [];
 let driving = false, paused = false, speed = 0, distance = 0;
 let steering = 0, steerInput = 0, throttle = false, braking = false;
 let cameraInitialized = false;
+let collisionCooldown = 0, collisionKick = 0;
 const cameraOffset = new THREE.Vector3(0,3.9,8.2);
 const cameraAimOffset = new THREE.Vector3(0,1.05,-7.5);
 const cameraGoal = new THREE.Vector3();
@@ -82,10 +84,15 @@ function addRoad() {
   const lineMat = new THREE.MeshBasicMaterial({color:0xe3e9e9});
   const yellow = new THREE.MeshBasicMaterial({color:0xf2c94c});
   for(let z=12;z>-2100;z-=12){
-    for(const x of [-2.15,2.15]){
+    for(const x of [-3.25,3.25]){
       const line=new THREE.Mesh(new THREE.BoxGeometry(.095,.018,5.5),lineMat);
       line.position.set(x,.005,z);roadGroup.add(line);
     }
+  }
+  // Painted centre separation: two lanes in each direction, without a concrete divider.
+  for(const x of [-.12,.12]){
+    const centre=new THREE.Mesh(new THREE.BoxGeometry(.10,.02,2200),yellow);
+    centre.position.set(x,.006,-1000);roadGroup.add(centre);
   }
   for(const x of [-6.25,6.25]){
     const edge=new THREE.Mesh(new THREE.BoxGeometry(.12,.02,2200),yellow);
@@ -122,18 +129,90 @@ function addRoad() {
   }
 }
 function addTraffic() {
-  const colors=[0xb8c5ce,0x9d3541,0x263f70,0x8c927d,0xd3a34a];
-  for(let i=0;i<9;i++){
+  const colors=[0xb8c5ce,0x9d3541,0x263f70,0x8c927d,0xd3a34a,0x344b4c,0xc6c2b8];
+  const laneX=[-4.875,-1.625,1.625,4.875];
+  for(let i=0;i<12;i++){
     const vehicle=new THREE.Group();
-    box(vehicle,[1.75,.58,3.5],[0,.65,0],mat(colors[i%colors.length],.35,.4));
+    const bodyMat=mat(colors[i%colors.length],.35,.4);
+    box(vehicle,[1.75,.58,3.5],[0,.65,0],bodyMat);
     box(vehicle,[1.35,.55,1.55],[0,1.15,-.05],mat(0x172733,.22,.35));
     for(const x of [-.9,.9])for(const z of [-1.1,1.1]){
       const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.29,.29,.16,12),mat(0x080b0f,.9,0));
       wheel.rotation.z=Math.PI/2;wheel.position.set(x,.32,z);vehicle.add(wheel);
     }
-    vehicle.position.set([-4.25,0,4.25][i%3],0,-65-i*85);
+    const direction=i%4<2?1:-1; // Two lanes each way; Pakistan-style left-hand traffic.
+    const lane=i%4;
+    vehicle.rotation.y=direction===1?0:Math.PI;
+    vehicle.position.set(laneX[lane],0,-80-i*78);
+    vehicle.userData={
+      lane,targetLane:lane,direction,
+      speed:direction===1?20+Math.random()*9:19+Math.random()*10,
+      cruiseSpeed:direction===1?23+Math.random()*9:21+Math.random()*9,
+      decisionTimer:1+Math.random()*2,
+      brake:0
+    };
     scene.add(vehicle);
     trafficCars.push(vehicle);
+  }
+}
+function updateTraffic(dt,playerSpeed,worldShiftX){
+  const laneX=[-4.875,-1.625,1.625,4.875];
+  const laneVehicles=trafficCars.map(vehicle=>({
+    lane:vehicle.userData.targetLane,
+    direction:vehicle.userData.direction,
+    z:vehicle.position.z,
+    speed:vehicle.userData.speed
+  }));
+  for(let i=0;i<trafficCars.length;i++){
+    const vehicle=trafficCars[i],ai=vehicle.userData;
+    const localLane=ai.lane;
+    let leader=null,frontGap=Infinity;
+    if(ai.direction===1){
+      for(let j=0;j<trafficCars.length;j++){
+        if(i===j)continue;
+        const other=trafficCars[j],od=other.userData;
+        if(od.direction!==ai.direction||od.lane!==localLane||other.position.z>=vehicle.position.z)continue;
+        const gap=vehicle.position.z-other.position.z-4.2;
+        if(gap<frontGap){frontGap=gap;leader=od;}
+      }
+    }
+    const accel=carFollowingAcceleration(ai.speed,ai.cruiseSpeed,frontGap,leader?ai.speed-leader.speed:0);
+    ai.speed=THREE.MathUtils.clamp(ai.speed+accel*dt,ai.direction===1?8:18,ai.cruiseSpeed);
+    ai.brake=accel<-1.2?1:0;
+    ai.decisionTimer-=dt;
+    if(ai.direction===1&&ai.decisionTimer<=0){
+      ai.decisionTimer=1.1+Math.random()*1.4;
+      if(frontGap<Math.max(25,ai.speed*1.6)){
+        const candidates=[0,1].filter(lane=>lane!==ai.lane);
+        for(const candidate of candidates){
+          if(isLaneChangeSafe(candidate,vehicle,trafficCars,ai.direction)){
+            ai.targetLane=candidate;
+            break;
+          }
+        }
+      }
+    }
+    if(ai.targetLane!==ai.lane){
+      const targetX=roadGroup.position.x+laneX[ai.targetLane];
+      vehicle.position.x=THREE.MathUtils.damp(vehicle.position.x,targetX,2.1,dt);
+      if(Math.abs(vehicle.position.x-targetX)<.12)ai.lane=ai.targetLane;
+    }else{
+      const laneTarget=roadGroup.position.x+laneX[ai.lane];
+      vehicle.position.x=THREE.MathUtils.damp(vehicle.position.x,laneTarget,3.2,dt);
+    }
+    vehicle.position.x+=worldShiftX;
+    const relativeSpeed=ai.direction===1?playerSpeed-ai.speed:playerSpeed+ai.speed;
+    vehicle.position.z+=relativeSpeed*dt;
+    // Recycle cars after they pass or leave the visible approach zone.
+    if(vehicle.position.z>32||vehicle.position.z< -760){
+      const lane=ai.direction===1?Math.floor(Math.random()*2):2+Math.floor(Math.random()*2);
+      ai.lane=lane;ai.targetLane=lane;
+      ai.speed=ai.direction===1?19+Math.random()*10:19+Math.random()*10;
+      ai.cruiseSpeed=ai.direction===1?23+Math.random()*9:21+Math.random()*9;
+      vehicle.position.x=roadGroup.position.x+laneX[lane];
+      vehicle.position.z=-420-Math.random()*320;
+      vehicle.rotation.y=ai.direction===1?0:Math.PI;
+    }
   }
 }
 function init() {
@@ -172,9 +251,10 @@ function startDrive(){
       if(screen.orientation?.lock) screen.orientation.lock("landscape").catch(()=>{});
     }).catch(()=>{});
   }
-  car.position.set(0,0,0);car.rotation.set(0,0,0);
+  car.position.set(-1.625,0,0);car.rotation.set(0,0,0);
+  collisionCooldown=0;collisionKick=0;
   roadGroup.position.set(0,0,0);
-  trafficCars.forEach((vehicle,i)=>{vehicle.position.set([-4.25,0,4.25][i%3],0,-65-i*85)});
+  trafficCars.forEach((vehicle,i)=>{const lane=i%4;vehicle.userData.lane=lane;vehicle.userData.targetLane=lane;vehicle.position.set([-4.875,-1.625,1.625,4.875][lane],0,-80-i*78);vehicle.rotation.y=vehicle.userData.direction===1?0:Math.PI;});
   camera.position.set(0,4.0,8.2);
   cameraTarget.set(0,1.05,-7.5);
   cameraInitialized = false;
@@ -205,7 +285,6 @@ function update(dt){
   const left=keys.ArrowLeft||keys.KeyA;
   const right=keys.ArrowRight||keys.KeyD;
   const target=(left?-1:0)+(right?1:0)+steerInput;
-  // Fixed-substep vehicle model: drivetrain, drag, braking, tyre grip and suspension.
   const state=vehiclePhysics.step(dt,{throttle:accel,brake,steer:target});
   speed=state.kmh;
   steering=state.steering;
@@ -218,18 +297,30 @@ function update(dt){
   distance+=move;
   roadGroup.position.x+=worldShiftX;
   roadGroup.position.z=distance%2200;
-  for(let i=0;i<trafficCars.length;i++){
-    const vehicle=trafficCars[i];
-    vehicle.position.x+=worldShiftX;
-    vehicle.position.z+=worldShiftZ*.92;
-    if(vehicle.position.z>18){
-      vehicle.position.z=-520-(i*48);
-      vehicle.position.x=roadGroup.position.x+[-4.25,0,4.25][(i+Math.floor(distance/520))%3];
+  updateTraffic(dt,state.speed,worldShiftX);
+  // Predictive overlap check: apply one impact, then a short cooldown to avoid repeated damage.
+  collisionCooldown=Math.max(0,collisionCooldown-dt);
+  let hitVehicle=null;
+  for(const vehicle of trafficCars){
+    if(Math.abs(vehicle.position.x-car.position.x)<1.62&&Math.abs(vehicle.position.z-car.position.z)<3.65){
+      hitVehicle=vehicle;break;
     }
+  }
+  if(hitVehicle&&collisionCooldown===0){
+    collisionCooldown=.9;
+    vehiclePhysics.speed=Math.max(0,vehiclePhysics.speed-7.5);
+    vehiclePhysics.yawRate+=THREE.MathUtils.clamp((car.position.x-hitVehicle.position.x)*.12,-.22,.22);
+    collisionKick=(car.position.x-hitVehicle.position.x>=0?1:-1)*.055;
+    document.body.classList.remove("collision-hit");
+    void document.body.offsetWidth;
+    document.body.classList.add("collision-hit");
+    window.setTimeout(()=>document.body.classList.remove("collision-hit"),180);
+    speed=vehiclePhysics.speed*3.6;
   }
   // Chassis pitch/roll and four damped wheel travels make weight transfer visible.
   car.rotation.x=state.bodyPitch;
-  car.rotation.z=state.bodyRoll;
+  car.rotation.z=state.bodyRoll+collisionKick;
+  collisionKick=THREE.MathUtils.damp(collisionKick,0,7,dt);
   car.position.y=.01+(state.suspension[0]+state.suspension[1]+state.suspension[2]+state.suspension[3])*.25;
   const wheelSuspensionOrder=[0,2,1,3];
   wheels.forEach((w,i)=>{
@@ -238,19 +329,16 @@ function update(dt){
   });
   const roadWheelAngle=-state.steering*(.48/(1+state.speed/38)+.018);
   frontWheels.forEach(w=>{w.rotation.y=roadWheelAngle;});
-  // Smooth chase camera follows the chassis without snapping during a lane change.
   cameraGoal.copy(cameraOffset).applyQuaternion(car.quaternion).add(car.position);
   cameraAimGoal.copy(cameraAimOffset).applyQuaternion(car.quaternion).add(car.position);
   if(!cameraInitialized){camera.position.copy(cameraGoal);cameraTarget.copy(cameraAimGoal);cameraInitialized=true;}
   else {
-    const cameraAlpha=1-Math.exp(-5.5*dt);
-    const aimAlpha=1-Math.exp(-8.0*dt);
-    camera.position.lerp(cameraGoal,cameraAlpha);
-    cameraTarget.lerp(cameraAimGoal,aimAlpha);
+    camera.position.lerp(cameraGoal,1-Math.exp(-5.5*dt));
+    cameraTarget.lerp(cameraAimGoal,1-Math.exp(-8.0*dt));
   }
   camera.lookAt(cameraTarget);
   speedReadout.textContent=String(Math.round(speed));
-  gearReadout.textContent=state.gear<0?"R":state.gear===0?"N":String(state.gear);
+  gearReadout.textContent=state.gear===0?"N":String(state.gear);
   const km=Math.floor(distance/1000);
   document.querySelector("#distance-value").textContent=km+"."+Math.floor((distance%1000)/100)+" KM";
 }
