@@ -1,5 +1,5 @@
 // Mobile-conscious dynamic weather, lighting and precipitation for HIGHWAY RACING.
-export function createWeatherSystem(THREE, scene, sun, hemisphere) {
+export function createWeatherSystem(THREE, scene, sun, hemisphere, onThunder=()=>{}) {
   const count = 950;
   const positions = new Float32Array(count * 3);
   const velocities = new Float32Array(count);
