@@ -1,0 +1,29 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { carFollowingAcceleration, isLaneChangeSafe } from "../src/traffic-ai.js";
+
+const vehicle=(lane,z,direction=1)=>({position:{z},userData:{lane,direction}});
+
+test("traffic accelerates toward its cruise speed on an open road",()=>{
+  assert.ok(carFollowingAcceleration(12,28)>0);
+});
+test("traffic brakes when the gap to a slower lead car becomes unsafe",()=>{
+  const acceleration=carFollowingAcceleration(27,30,12,8);
+  assert.ok(acceleration<0,"short closing gap should produce braking");
+});
+test("lane change is rejected when a vehicle is too close ahead",()=>{
+  const self=vehicle(0,-100),front=vehicle(1,-125);
+  assert.equal(isLaneChangeSafe(1,self,[self,front],1),false);
+});
+test("lane change is rejected when a vehicle is too close behind",()=>{
+  const self=vehicle(0,-100),rear=vehicle(1,-82);
+  assert.equal(isLaneChangeSafe(1,self,[self,rear],1),false);
+});
+test("lane change is allowed when the target lane has safe gaps",()=>{
+  const self=vehicle(0,-100),front=vehicle(1,-150),rear=vehicle(1,-65);
+  assert.equal(isLaneChangeSafe(1,self,[self,front,rear],1),true);
+});
+test("opposing traffic does not block a same-direction lane-change check",()=>{
+  const self=vehicle(0,-100),opposing=vehicle(1,-102,-1);
+  assert.equal(isLaneChangeSafe(1,self,[self,opposing],1),true);
+});
