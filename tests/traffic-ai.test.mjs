@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { carFollowingAcceleration, isLaneChangeSafe, laneChangeAdvantage } from "../src/traffic-ai.js";
+import { carFollowingAcceleration, isLaneChangeSafe, laneChangeAdvantage, nextLaneChangeDelay } from "../src/traffic-ai.js";
 
 const vehicle=(lane,z,direction=1)=>({position:{z},userData:{lane,direction}});
 
@@ -40,4 +40,15 @@ test("lane selection rejects an unsafe target even when it looks faster",()=>{
   const slow=vehicle(0,-125);slow.userData.speed=8;
   const rear=vehicle(1,-85);rear.userData.speed=30;
   assert.equal(laneChangeAdvantage(self,1,[self,slow,rear],1),-Infinity);
+});
+
+test("oncoming traffic uses its own forward and rear safety directions",()=>{
+  const self=vehicle(2,-100,-1),front=vehicle(3,-75,-1),rear=vehicle(3,-125,-1);
+  assert.equal(isLaneChangeSafe(3,self,[self,front],-1),false);
+  assert.equal(isLaneChangeSafe(3,self,[self,rear],-1),false);
+});
+test("lane-change cooldown is randomized between one and three minutes",()=>{
+  assert.equal(nextLaneChangeDelay(0),60);
+  assert.equal(nextLaneChangeDelay(.5),120);
+  assert.equal(nextLaneChangeDelay(1),180);
 });
