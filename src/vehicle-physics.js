@@ -20,7 +20,7 @@ export class VehiclePhysics {
     this.engineRPM=900;this.gear=0;this.shiftTimer=0;
     this.longitudinalAcceleration=0;this.lateralAcceleration=0;
     this.bodyPitch=0;this.bodyRoll=0;this.pitchVelocity=0;this.rollVelocity=0;
-    this.wheelSpin=0;this.slip=0;this.suspension.fill(0);this.suspensionVelocity.fill(0);
+    this._previousLateralSpeed=0;this.wheelSpin=0;this.slip=0;this.suspension.fill(0);this.suspensionVelocity.fill(0);
   }
   torqueAt(rpm){
     const x=clamp((rpm-900)/(6500-900),0,1);
@@ -78,8 +78,7 @@ export class VehiclePhysics {
     const headingAssist=assist?clamp(-headingError*1.5,-.22,.22):0;
     const yawTarget=clamp(desiredYaw+headingAssist,-maxNose,maxNose);
     this.yawRate=damp(this.yawRate,yawTarget,manualSteering?7:4.5,dt);
-    this.lateralAcceleration=clamp((this.lateralSpeed-(this._previousLateralSpeed??0))/dt,-9.81*grip,9.81*grip);
-    this._previousLateralSpeed=this.lateralSpeed;
+    this.lateralAcceleration=clamp(this.speed*this.yawRate,-9.81*grip,9.81*grip);
     this.slip=clamp(Math.abs(this.lateralSpeed)/Math.max(this.speed,2),0,1);
 
     // Body-only pitch/roll targets; the rendering layer keeps wheels and collision root separate.
