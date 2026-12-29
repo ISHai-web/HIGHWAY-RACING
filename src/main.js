@@ -166,8 +166,8 @@ function addTraffic() {
     const driverProfile=i%3;
     vehicle.userData={
       lane,targetLane:lane,direction,
-      speed:direction===1?20+Math.random()*9:19+Math.random()*10,
-      cruiseSpeed:direction===1?23+Math.random()*9:21+Math.random()*9,
+      speed:(GAME_SETTINGS.traffic.desiredSpeedMinimumKmh+Math.random()*(GAME_SETTINGS.traffic.desiredSpeedMaximumKmh-GAME_SETTINGS.traffic.desiredSpeedMinimumKmh))/3.6,
+      cruiseSpeed:(GAME_SETTINGS.traffic.desiredSpeedMinimumKmh+Math.random()*(GAME_SETTINGS.traffic.desiredSpeedMaximumKmh-GAME_SETTINGS.traffic.desiredSpeedMinimumKmh))/3.6,
       timeHeadway:[1.75,1.35,1.05][driverProfile],
       minimumGap:[8,6,4.8][driverProfile],
       frontSafetyGap:[31,26,22][driverProfile],
@@ -190,9 +190,9 @@ function updateTraffic(dt,playerSpeed){
     const vehicle=trafficCars[i],ai=vehicle.userData;
     const localLane=ai.lane;
     let leader=null,frontGap=Infinity;
-    for(let j=0;j<trafficCars.length;j++){
-      if(i===j)continue;
-      const other=trafficCars[j],od=other.userData;
+    for(const other of allTraffic){
+      if(other===vehicle)continue;
+      const od=other.userData;
       if(od.direction!==ai.direction||od.lane!==localLane)continue;
       const gap=ai.direction*(vehicle.position.z-other.position.z)-4.2;
       if(gap>0&&gap<frontGap){frontGap=gap;leader=od;}
@@ -208,7 +208,7 @@ function updateTraffic(dt,playerSpeed){
     if(ai.laneChangeCooldown===0&&ai.laneDecisionTimer===0&&ai.targetLane===ai.lane){
       ai.laneDecisionTimer=GAME_SETTINGS.traffic.laneCheckIntervalSeconds;
       const laneOptions=ai.direction===1?[0,1]:[2,3];
-      const candidates=laneOptions.filter(lane=>lane!==ai.lane);
+      const candidates=laneOptions.filter(lane=>lane!==ai.lane && !(ai.direction===1&&lane===playerLane&&ai.lane!==playerLane));
       let bestLane=ai.lane,bestAdvantage=GAME_SETTINGS.traffic.mobilMinimumAdvantageMps2;
       for(const candidate of candidates){
         const advantage=laneChangeAdvantage(vehicle,candidate,allTraffic,ai.direction);
@@ -242,8 +242,8 @@ function updateTraffic(dt,playerSpeed){
     if(vehicle.position.z>GAME_SETTINGS.traffic.removeBehindMeters||vehicle.position.z< -760){
       const lane=ai.direction===1?Math.floor(Math.random()*2):2+Math.floor(Math.random()*2);
       ai.lane=lane;ai.targetLane=lane;
-      ai.speed=ai.direction===1?19+Math.random()*10:19+Math.random()*10;
-      ai.cruiseSpeed=ai.direction===1?23+Math.random()*9:21+Math.random()*9;
+      ai.speed=(GAME_SETTINGS.traffic.desiredSpeedMinimumKmh+Math.random()*(GAME_SETTINGS.traffic.desiredSpeedMaximumKmh-GAME_SETTINGS.traffic.desiredSpeedMinimumKmh))/3.6;
+      ai.cruiseSpeed=(GAME_SETTINGS.traffic.desiredSpeedMinimumKmh+Math.random()*(GAME_SETTINGS.traffic.desiredSpeedMaximumKmh-GAME_SETTINGS.traffic.desiredSpeedMinimumKmh))/3.6;
       ai.laneChangeCooldown=GAME_SETTINGS.traffic.laneChangeCooldownSeconds;
       ai.laneDecisionTimer=GAME_SETTINGS.traffic.laneCheckIntervalSeconds;ai.laneChangePhase=0;ai.laneChangeProgress=0;
       vehicle.position.x=roadGroup.position.x+laneX[lane];
@@ -299,10 +299,10 @@ function startDrive(){
       if(screen.orientation?.lock) screen.orientation.lock("landscape").catch(()=>{});
     }).catch(()=>{});
   }
-  car.position.set(-4.875,0,0);car.rotation.set(0,0,0);if(carBody)carBody.rotation.set(0,0,0);
+  car.position.set(-4.875,0,0);car.rotation.set(0,0,0);if(carBody){carBody.rotation.set(0,0,0);carBody.position.set(0,0,0);}
   collisionCooldown=0;collisionKick=0;
   roadGroup.position.set(0,0,0);
-  trafficCars.forEach((vehicle,i)=>{const lane=i%4;vehicle.userData.lane=lane;vehicle.userData.targetLane=lane;vehicle.userData.laneChangeCooldown=nextLaneChangeDelay(Math.random());vehicle.userData.laneDecisionTimer=1+Math.random()*12;vehicle.position.set([-4.875,-1.625,1.625,4.875][lane],0,-200-Math.floor(i/4)*45);vehicle.rotation.y=vehicle.userData.direction===1?0:Math.PI;});
+  trafficCars.forEach((vehicle,i)=>{const lane=i%4;vehicle.userData.lane=lane;vehicle.userData.targetLane=lane;vehicle.userData.laneChangeCooldown=GAME_SETTINGS.traffic.laneChangeCooldownSeconds;vehicle.userData.laneDecisionTimer=GAME_SETTINGS.traffic.laneCheckIntervalSeconds;vehicle.userData.laneChangePhase=0;vehicle.userData.laneChangeProgress=0;vehicle.userData.passed=false;vehicle.position.set([-4.875,-1.625,1.625,4.875][lane],0,-200-Math.floor(i/4)*45);vehicle.rotation.y=vehicle.userData.direction===1?0:Math.PI;});
   camera.position.set(0,4.0,8.2);
   cameraTarget.set(0,1.05,-7.5);
   cameraInitialized = false;
