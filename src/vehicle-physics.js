@@ -93,9 +93,9 @@ export class VehiclePhysics {
     const maxYaw=velocity>.5?maxLateralAcceleration/velocity:3.2;
     const stableYaw=clamp(requestedYaw,-maxYaw,maxYaw);
     const yawResponse=velocity>25?7.5:10.5;
-    const previousYaw=this.yawRate;
     this.yawRate=damp(this.yawRate,stableYaw,yawResponse,dt);
-    this.lateralAcceleration=clamp((this.yawRate-previousYaw)/dt*velocity,-maxLateralAcceleration,maxLateralAcceleration);
+    // Centripetal acceleration is speed multiplied by yaw rate; use it for body roll and load transfer.
+    this.lateralAcceleration=clamp(this.yawRate*velocity,-maxLateralAcceleration,maxLateralAcceleration);
     const targetLateralSpeed=clamp(this.yawRate*velocity*.075,-velocity*.18,velocity*.18);
     this.lateralSpeed=damp(this.lateralSpeed,targetLateralSpeed,handbrake?2.8:7.5,dt);
     this.slip=clamp(Math.abs(this.lateralSpeed)/Math.max(velocity,2),0,1);
