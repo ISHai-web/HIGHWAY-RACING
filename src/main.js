@@ -14,6 +14,11 @@ const clock = new THREE.Clock();
 let renderer, scene, camera, car, wheels = [], roadGroup;
 let driving = false, paused = false, speed = 0, distance = 0;
 let steering = 0, steerInput = 0, throttle = false, braking = false;
+let cameraInitialized = false;
+const cameraOffset = new THREE.Vector3(0,3.9,8.2);
+const cameraAimOffset = new THREE.Vector3(0,1.05,-7.5);
+const cameraGoal = new THREE.Vector3();
+const cameraAimGoal = new THREE.Vector3();
 let cameraTarget = new THREE.Vector3();
 const keys = Object.create(null);
 const MAX_SPEED = 240;
@@ -163,7 +168,9 @@ function startDrive(){
     }).catch(()=>{});
   }
   car.position.set(0,0,0);car.rotation.set(0,0,0);
-  camera.position.set(0,3.8,7.2);
+  camera.position.set(0,4.0,8.2);
+  cameraTarget.set(0,1.05,-7.5);
+  cameraInitialized = false;
   document.body.classList.add("driving");
   menu.classList.add("menu-hidden");
   hud.classList.remove("hidden");
@@ -188,8 +195,8 @@ function update(dt){
   if(!driving||paused)return;
   const accel=throttle||keys.ArrowUp||keys.KeyW;
   const brake=braking||keys.ArrowDown||keys.KeyS;
-  if(accel)speed=Math.min(MAX_SPEED,speed+78*dt);
-  else speed=Math.max(0,speed-17*dt);
+  if(accel)speed=Math.min(MAX_SPEED,speed+92*dt);
+  else speed=Math.max(0,speed-10*dt);
   if(brake)speed=Math.max(0,speed-145*dt);
   const left=keys.ArrowLeft||keys.KeyA;
   const right=keys.ArrowRight||keys.KeyD;
@@ -202,9 +209,16 @@ function update(dt){
   car.position.x=THREE.MathUtils.clamp(car.position.x+steering*(.9+speed/150)*dt,-4.65,4.65);
   car.rotation.y=THREE.MathUtils.damp(car.rotation.y,-steering*.13,5,dt);
   wheels.forEach(w=>w.rotation.x-=move*1.7);
-  const desired=new THREE.Vector3(car.position.x*.72,3.7+speed*.0025,car.position.z+6.8);
-  camera.position.lerp(desired,1-Math.exp(-4.2*dt));
-  cameraTarget.set(car.position.x*.35,1.0,car.position.z-8);
+  // Follow from behind the car in its local direction; time-based damping keeps it stable at 30–120 FPS.
+  cameraGoal.copy(cameraOffset).applyQuaternion(car.quaternion).add(car.position);
+  cameraAimGoal.copy(cameraAimOffset).applyQuaternion(car.quaternion).add(car.position);
+  if(!cameraInitialized){camera.position.copy(cameraGoal);cameraTarget.copy(cameraAimGoal);cameraInitialized=true;}
+  else {
+    const cameraAlpha=1-Math.exp(-5.5*dt);
+    const aimAlpha=1-Math.exp(-8.0*dt);
+    camera.position.lerp(cameraGoal,cameraAlpha);
+    cameraTarget.lerp(cameraAimGoal,aimAlpha);
+  }
   camera.lookAt(cameraTarget);
   speedReadout.textContent=String(Math.round(speed));
   gearReadout.textContent=speed<1?"N":speed<35?"1":speed<75?"2":speed<120?"3":speed<170?"4":"5";
@@ -225,11 +239,17 @@ function animate(){
 }
 function bindHold(id,onDown,onUp){
   const el=document.getElementById(id);
-  el.addEventListener("pointerdown",e=>{e.preventDefault();el.setPointerCapture(e.pointerId);onDown()});
-  const release=e=>{e.preventDefault();onUp()};
+  // Activate immediately; pointer capture is best-effort on mobile browsers.
+  el.addEventListener("pointerdown",e=>{
+    e.preventDefault();
+    onDown();
+    try{el.setPointerCapture(e.pointerId);}catch(_){}
+  },{passive:false});
+  const release=e=>{if(e)e.preventDefault();onUp()};
   el.addEventListener("pointerup",release);
   el.addEventListener("pointercancel",release);
-  el.addEventListener("lostpointercapture",onUp);
+  el.addEventListener("lostpointercapture",()=>onUp());
+  el.addEventListener("contextmenu",e=>e.preventDefault());
 }
 try{
   init();
