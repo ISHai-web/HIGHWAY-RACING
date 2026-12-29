@@ -44,4 +44,7 @@ export function laneChangeAdvantage(vehicle,targetLane,vehicles,direction){
   }
   return ownNext-ownNow-followerPenalty;
 }
-export function nextLaneChangeDelay(){return 4;}
+export function nextLaneChangeDelay(randomValue=0.5){
+  const normalized=clamp(Number.isFinite(randomValue)?randomValue:0.5,0,1);
+  return 60+normalized*120;
+}
