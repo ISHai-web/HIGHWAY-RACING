@@ -39,10 +39,10 @@ try {
   if (!pedal) throw new Error("Accelerator control is not visible");
   await page.mouse.move(pedal.x + pedal.width / 2, pedal.y + pedal.height / 2);
   await page.mouse.down();
-  await page.waitForTimeout(1800);
+  await page.waitForTimeout(3000);
   await page.mouse.up();
   const speed = Number(await page.locator("#speed-value").textContent());
-  if (speed < 15) throw new Error(`Car did not accelerate; speed was ${speed} km/h`);
+  if (speed < 20) throw new Error(`Car did not accelerate; speed was ${speed} km/h`);
   const after = PNG.sync.read(await canvas.screenshot());
   let changed = 0, visible = 0;
   const pixels = before.width * before.height;
