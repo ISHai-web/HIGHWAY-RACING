@@ -92,3 +92,36 @@ test("Step 1 never exceeds 240 km/h or rolls backwards",()=>{
   assert.equal(stopped.speed,0);
   assert.ok(stopped.speed>=0);
 });
+
+test("steering follows a curved path instead of moving sideways",()=>{
+  const car=new VehiclePhysics();
+  car.speed=25;
+  let heading=0;
+  for(let i=0;i<300;i++){
+    const state=car.step(1/60,{steer:1});
+    heading+=state.yawRate/60;
+  }
+  const state=car.snapshot();
+  assert.ok(heading<-.15,"right input should create a sustained right-hand curve");
+  assert.ok(Math.abs(state.lateralSpeed)<1,"normal tyres should prevent large sideways sliding");
+  assert.ok(Math.abs(state.steeringAngle)<=GAME_SETTINGS.steering.maximumFrontWheelAngleDegrees*Math.PI/180+1e-8);
+});
+test("heading is allowed to turn through more than eight degrees",()=>{
+  const car=new VehiclePhysics();
+  car.speed=25;
+  let heading=0;
+  for(let i=0;i<360;i++){
+    const state=car.step(1/60,{steer:1});
+    heading+=state.yawRate/60;
+  }
+  assert.ok(Math.abs(heading)>Math.PI/180*8,"8 degrees limits tyre slip, not the total direction of travel");
+});
+test("releasing steering progressively straightens the car",()=>{
+  const car=new VehiclePhysics();
+  car.speed=25;
+  let heading=0;
+  for(let i=0;i<120;i++){const s=car.step(1/60,{steer:1});heading+=s.yawRate/60;}
+  const before=Math.abs(heading);
+  for(let i=0;i<240;i++){const s=car.step(1/60,{steer:0,headingError:heading,laneOffset:0});heading+=s.yawRate/60;}
+  assert.ok(Math.abs(heading)<before,"heading should recover after steering release");
+});

@@ -15,7 +15,14 @@ export const GAME_SETTINGS = Object.freeze({
     maximumSidewaysSpeedMps: 7,
     sidewaysSpeedReferenceKmh: 100,
     maximumNoseAngleDegrees: 8,
-    roadEdgeMarginMeters: 0
+    maximumFrontWheelAngleDegrees: 20,
+    wheelbaseMeters: 2.7,
+    maximumLateralAccelerationMps2: 8.5,
+    yawResponse: 6.5,
+    laneAssistHeadingGain: 1.35,
+    laneAssistOffsetGain: 0.06,
+    roadHalfWidthMeters: 6.5,
+    roadEdgeMarginMeters: 1.05
   },
   body: {
     pitchMultiplier: 0.35,

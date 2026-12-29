@@ -351,13 +351,20 @@ function update(dt){
   steering=state.steering;
   updateEngineAudio();
   const move=state.speed*dt;
-  const heading=car.rotation.y;
-  car.rotation.y=THREE.MathUtils.clamp(car.rotation.y+state.yawRate*dt,-GAME_SETTINGS.steering.maximumNoseAngleDegrees*Math.PI/180,GAME_SETTINGS.steering.maximumNoseAngleDegrees*Math.PI/180);
+  const previousHeading=car.rotation.y;
+  // Integrate yaw continuously. Do not clamp the car's world heading to 8°:
+  // that setting is a slip-angle limit, not a limit on how far the car may turn.
+  car.rotation.y+=state.yawRate*dt;
+  const travelHeading=(previousHeading+car.rotation.y)*.5;
   const lateralMove=state.lateralSpeed*dt;
-  const worldShiftX=Math.sin(heading)*move-Math.cos(heading)*lateralMove;
+  const worldShiftX=Math.sin(travelHeading)*move-Math.cos(travelHeading)*lateralMove;
   distance+=move;
   score+=move*.1;
-  roadGroup.position.x+=worldShiftX;
+  const roadHalfWidth=GAME_SETTINGS.steering.roadHalfWidthMeters-GAME_SETTINGS.steering.roadEdgeMarginMeters;
+  const proposedRoadX=roadGroup.position.x+worldShiftX;
+  const proposedPlayerOffset=car.position.x-proposedRoadX;
+  const constrainedOffset=THREE.MathUtils.clamp(proposedPlayerOffset,-roadHalfWidth,roadHalfWidth);
+  roadGroup.position.x=car.position.x-constrainedOffset;
   roadGroup.position.z=distance%2200;
   updateTraffic(dt,state.speed);
   // Predictive overlap check: apply one impact, then a short cooldown to avoid repeated damage.
@@ -389,7 +396,7 @@ function update(dt){
     w.position.y=wheelBaseY[i]+state.suspension[wheelSuspensionOrder[i]];
     w.rotation.x-=state.speed*dt/.4;
   });
-  const roadWheelAngle=-state.steering*(Math.PI/180)*GAME_SETTINGS.body.frontWheelMaximumAngleDegrees;
+  const roadWheelAngle=-state.steering*(Math.PI/180)*GAME_SETTINGS.steering.maximumFrontWheelAngleDegrees;
   frontWheels.forEach(w=>{w.rotation.y=roadWheelAngle;});
   camera.fov=THREE.MathUtils.damp(camera.fov,GAME_SETTINGS.camera.minimumFovDegrees+(GAME_SETTINGS.camera.maximumFovDegrees-GAME_SETTINGS.camera.minimumFovDegrees)*Math.min(speed/MAX_SPEED,1),2.4,dt);
   camera.updateProjectionMatrix();
