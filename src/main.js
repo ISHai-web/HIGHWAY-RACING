@@ -3,6 +3,7 @@ import { VehiclePhysics } from "./vehicle-physics.js";
 import { carFollowingAcceleration, laneChangeAdvantage, nextLaneChangeDelay } from "./traffic-ai.js";
 import { ROAD_FEATURES, sampleRoadSurface } from "./road-surface.js";
 import { GAME_SETTINGS } from "./game-settings.js";
+import { createGarageShowroom, GARAGE_CARS } from "./garage.js";
 
 const canvas = document.querySelector("#world");
 const loading = document.querySelector("#loading");
@@ -25,6 +26,9 @@ let activeMap = "highway";
 let selectedMap = "highway";
 let collisionCooldown = 0, collisionKick = 0, score = 0, closeOvertakes = 0, previousOvertakeDistance = 0, playerBrakeLights = [];
 let engineAudio = null;
+let garageMode=false, garageExperience=null, garageIndex=0, garageColor="#087fae";
+let garageWallet=500000, garageOwned=[0], garageSelected=0;
+try{const saved=JSON.parse(localStorage.getItem("hr-garage-v1")||"null");if(saved){garageWallet=Number.isFinite(saved.wallet)?saved.wallet:garageWallet;garageOwned=Array.isArray(saved.owned)?[...new Set([0,...saved.owned.filter(n=>Number.isInteger(n)&&n>=0&&n<10)])]:garageOwned;garageSelected=garageOwned.includes(saved.selected)?saved.selected:0;garageColor=typeof saved.color==="string"?saved.color:garageColor;}}catch(_){}
 const cameraOffset = new THREE.Vector3(0,3.9,8.2);
 const cameraAimOffset = new THREE.Vector3(0,1.05,-7.5);
 const cameraGoal = new THREE.Vector3();
@@ -504,7 +508,8 @@ function animate(){
   requestAnimationFrame(animate);
   const dt=Math.min(clock.getDelta(),.05);
   try { update(dt); } catch(error) { console.error('Driving update failed:',error); }
-  if(!driving){
+  if(garageMode&&garageExperience){garageExperience.update(dt,true);camera.lookAt(0,1.15,0);}
+  if(!driving&&!garageMode){
     const t=clock.elapsedTime;
     camera.position.x=8+Math.sin(t*.12)*.45;
     camera.position.y=6;camera.position.z=12;
@@ -563,7 +568,82 @@ function startEngineAudio(){
 }
 function updateEngineAudio(){if(!engineAudio)return;const {ctx,osc,gain}=engineAudio;if(ctx.state==="suspended")ctx.resume().catch(()=>{});osc.frequency.setTargetAtTime(65+speed*1.5,ctx.currentTime,.08);gain.gain.setTargetAtTime(driving&&!paused&&throttle?.035:.0001,ctx.currentTime,.12);}
 
-document.querySelectorAll("[data-panel]").forEach(button=>button.addEventListener("click",()=>showNotice(button.dataset.panel.toUpperCase(),button.dataset.panel==="garage"?"The 3D garage and vehicle selection are planned for a later milestone.":"Graphics, sound and detailed settings will arrive in later milestones.")));
+document.querySelectorAll("[data-panel]").forEach(button=>button.addEventListener("click",()=>{
+  if(button.dataset.panel==="garage")openGarage();
+  else showNotice(button.dataset.panel.toUpperCase(),"Graphics, sound and detailed settings will arrive in later milestones.");
+}));
+function saveGarage(){try{localStorage.setItem("hr-garage-v1",JSON.stringify({wallet:garageWallet,owned:garageOwned,selected:garageSelected,color:garageColor}));}catch(_){}}
+function updateGaragePanel(){
+  const spec=GARAGE_CARS[garageIndex],owned=garageOwned.includes(garageIndex);
+  document.querySelector("#garage-car-name").textContent=spec.name;
+  document.querySelector("#garage-car-subtitle").textContent=spec.subtitle;
+  document.querySelector("#garage-car-count").textContent=String(garageIndex+1).padStart(2,"0")+" / 10";
+  document.querySelector("#garage-wallet").textContent=garageWallet.toLocaleString("en-US")+" CR";
+  document.querySelector("#garage-car-price").textContent=spec.price===0?"FREE":spec.price.toLocaleString("en-US")+" CR";
+  document.querySelector("#garage-car-owned").textContent=owned?(garageSelected===garageIndex?"CURRENT CAR":"OWNED"):"LOCKED · PURCHASE TO UNLOCK";
+  const action=document.querySelector("#garage-action");
+  action.innerHTML=owned?(garageSelected===garageIndex?"SELECTED ✓":"SELECT CAR <span>→</span>"):"BUY CAR <span>→</span>";
+  action.disabled=!owned&&garageWallet<spec.price;
+  document.querySelectorAll("#garage-swatches button").forEach(b=>b.classList.toggle("active",b.dataset.color===garageColor));
+}
+function openGarage(){
+  if(driving)return;
+  garageMode=true;garageIndex=garageSelected;
+  if(roadGroup)scene.remove(roadGroup);
+  trafficCars.forEach(v=>scene.remove(v));car.visible=false;
+  garageExperience=createGarageShowroom(THREE,garageIndex,garageColor);
+  scene.add(garageExperience.group);
+  scene.background=new THREE.Color(0x101b25);scene.fog=null;
+  camera.fov=43;camera.position.set(0,7.2,17);camera.updateProjectionMatrix();
+  document.body.classList.add("garage-open");menu.classList.add("menu-hidden");
+  document.querySelector(".topbar").classList.add("menu-hidden");
+  document.querySelector(".bottom-bar").classList.add("menu-hidden");
+  document.querySelector("#garage-screen").classList.remove("hidden");
+  updateGaragePanel();
+}
+function closeGarage(){
+  if(!garageMode)return;
+  garageMode=false;document.querySelector("#garage-screen").classList.add("hidden");
+  document.body.classList.remove("garage-open");
+  if(garageExperience){scene.remove(garageExperience.group);garageExperience.dispose();garageExperience=null;}
+  if(roadGroup)scene.add(roadGroup);trafficCars.forEach(v=>scene.add(v));car.visible=true;
+  const sky=activeMap==="city"?0x9bb4c5:0x91aebe;
+  scene.background=new THREE.Color(sky);scene.fog=new THREE.Fog(sky,activeMap==="city"?85:145,activeMap==="city"?420:620);
+  camera.fov=56;camera.position.set(0,6,12);camera.updateProjectionMatrix();
+  menu.classList.remove("menu-hidden");document.querySelector(".topbar").classList.remove("menu-hidden");
+  document.querySelector(".bottom-bar").classList.remove("menu-hidden");
+}
+document.querySelector("#garage-close").addEventListener("click",closeGarage);
+function changeGarageCar(step){
+  garageIndex=(garageIndex+step+GARAGE_CARS.length)%GARAGE_CARS.length;
+  garageColor=GARAGE_CARS[garageIndex].color;
+  garageExperience.select(garageIndex,garageColor);updateGaragePanel();
+}
+document.querySelector("#garage-prev").addEventListener("click",()=>changeGarageCar(-1));
+document.querySelector("#garage-next").addEventListener("click",()=>changeGarageCar(1));
+document.querySelectorAll("#garage-swatches button").forEach(button=>button.addEventListener("click",()=>{
+  garageColor=button.dataset.color;garageExperience.select(garageIndex,garageColor);
+  document.querySelectorAll("#garage-swatches button").forEach(b=>b.classList.toggle("active",b===button));saveGarage();
+}));
+document.querySelector("#garage-action").addEventListener("click",()=>{
+  const spec=GARAGE_CARS[garageIndex];
+  if(garageOwned.includes(garageIndex)){garageSelected=garageIndex;saveGarage();updateGaragePanel();return;}
+  if(garageWallet<spec.price)return;
+  garageWallet-=spec.price;garageOwned.push(garageIndex);garageSelected=garageIndex;saveGarage();updateGaragePanel();
+});
+document.querySelector("#garage-drive").addEventListener("click",()=>{
+  closeGarage();selectedMap=activeMap;document.querySelector("#play-button").click();
+});
+let garagePointerX=null;
+document.querySelector("#garage-screen").addEventListener("pointerdown",e=>{garagePointerX=e.clientX;});
+document.querySelector("#garage-screen").addEventListener("pointermove",e=>{
+  if(garagePointerX===null||!garageExperience)return;
+  const dx=e.clientX-garagePointerX;garagePointerX=e.clientX;
+  const display=garageExperience.group.children.find(o=>o.type==="Group"&&o.children.length>10);
+  if(display)display.rotation.y+=dx*.012;
+});
+document.querySelector("#garage-screen").addEventListener("pointerup",()=>garagePointerX=null);
+document.querySelector("#garage-screen").addEventListener("pointercancel",()=>garagePointerX=null);
 function showNotice(title,copy){
   document.querySelector("#notice-title").textContent=title;
   document.querySelector("#notice-copy").textContent=copy;
