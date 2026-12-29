@@ -1,12 +1,13 @@
+import { GAME_SETTINGS } from "./game-settings.js";
 // IDM following and MOBIL-inspired safe lane choice for the existing four-lane/two-way world.
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 export function carFollowingAcceleration(speed,desiredSpeed,gap=Infinity,closingSpeed=0,driver={}){
-  const a=driver.acceleration??1.5, b=driver.comfortableBrake??2.5;
-  const T=driver.timeHeadway??1.6, s0=driver.minimumGap??2;
+  const a=driver.acceleration??GAME_SETTINGS.traffic.idmAccelerationMps2, b=driver.comfortableBrake??GAME_SETTINGS.traffic.idmComfortableBrakeMps2;
+  const T=driver.timeHeadway??GAME_SETTINGS.traffic.idmTimeHeadwaySeconds, s0=driver.minimumGap??GAME_SETTINGS.traffic.idmMinimumGapMeters;
   const free=a*(1-Math.pow(speed/Math.max(desiredSpeed,.1),4));
   if(!Number.isFinite(gap))return clamp(free,-8,a);
   const wanted=s0+Math.max(0,speed*T+(speed*closingSpeed)/(2*Math.sqrt(a*b)));
-  return clamp(a*(1-Math.pow(speed/Math.max(desiredSpeed,.1),4)-Math.pow(wanted/Math.max(gap,.1),2)),-8,a);
+  return clamp(a*(1-Math.pow(speed/Math.max(desiredSpeed,.1),4)-Math.pow(wanted/Math.max(gap,.1),2)),-GAME_SETTINGS.traffic.idmMaximumBrakeMps2,a);
 }
 function nearest(vehicle,lane,vehicles,direction){
   let ahead=null,behind=null,front=Infinity,rear=Infinity;
@@ -38,8 +39,8 @@ export function laneChangeAdvantage(vehicle,targetLane,vehicles,direction){
     const f=next.behind.userData;
     const gap=next.rear-4;
     const after=carFollowingAcceleration(f.speed,f.cruiseSpeed,gap,f.speed-data.speed,driver);
-    if(after < -4)return -Infinity;
-    followerPenalty=Math.max(0,-after)*.3;
+    if(after < -GAME_SETTINGS.traffic.mobilSafeFollowerBrakeMps2)return -Infinity;
+    followerPenalty=Math.max(0,-after)*GAME_SETTINGS.traffic.mobilPoliteness;
   }
   return ownNext-ownNow-followerPenalty;
 }
