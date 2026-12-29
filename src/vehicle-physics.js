@@ -48,12 +48,14 @@ export class VehiclePhysics {
     const brake=input.brake?1:0;
     const handbrake=input.handbrake?1:0;
     const targetSteer=clamp(input.steer||0,-1,1);
+    const surfaceGrip=clamp(input.surfaceGrip??1,.55,1.05);
+    const roadBumps=Array.isArray(input.roadBumps)?input.roadBumps:[0,0,0,0];
     const substeps=Math.max(1,Math.ceil(dt/(1/120)));
     const h=dt/substeps;
-    for(let n=0;n<substeps;n++)this.substep(h,throttle,brake,handbrake,targetSteer);
+    for(let n=0;n<substeps;n++)this.substep(h,throttle,brake,handbrake,targetSteer,surfaceGrip,roadBumps);
     return this.snapshot();
   }
-  substep(dt,throttle,brake,handbrake,targetSteer){
+  substep(dt,throttle,brake,handbrake,targetSteer,surfaceGrip,roadBumps){
     if(dt<=0)return;
     const v=this.speed;
     const kmh=v*3.6;
@@ -87,10 +89,17 @@ export class VehiclePhysics {
     this.steering=damp(this.steering,targetSteer,steeringRate,dt);
     const maxRoadWheelAngle=.48/(1+velocity/38)+.018;
     const roadWheelAngle=-this.steering*maxRoadWheelAngle;
-    const grip=handbrake ? .48 : 1.0;
-    const maxLateralAcceleration=9.81*grip;
-    const requestedYaw=velocity*Math.tan(roadWheelAngle)/this.wheelbase;
-    const maxYaw=velocity>.5?maxLateralAcceleration/velocity:3.2;
+    const grip=(handbrake ? .62 : 1.0)*surfaceGrip;
+    // A friction-circle limit shares tyre force between braking/acceleration and cornering.
+    const longitudinalUse=clamp(Math.abs(this.longitudinalAcceleration)/(9.81*grip),0,.94);
+    const maxLateralAcceleration=9.81*grip*Math.sqrt(1-longitudinalUse*longitudinalUse);
+    // Braking loads the front axle; acceleration loads the rear. This gently changes balance.
+    const frontLoadShare=clamp(.56-this.longitudinalAcceleration*.025,.44,.68);
+    const rearLoadShare=1-frontLoadShare;
+    const axleBalance=clamp(.62*Math.sqrt(frontLoadShare/.56)+.38*Math.sqrt(rearLoadShare/.44),.82,1.08);
+    const understeer=1+Math.max(0,velocity-22)*.0022;
+    const requestedYaw=velocity*Math.tan(roadWheelAngle)/(this.wheelbase*understeer);
+    const maxYaw=velocity>.5?maxLateralAcceleration*axleBalance/velocity:3.2;
     const stableYaw=clamp(requestedYaw,-maxYaw,maxYaw);
     const yawResponse=velocity>25?7.5:10.5;
     this.yawRate=damp(this.yawRate,stableYaw,yawResponse,dt);
@@ -110,7 +119,8 @@ export class VehiclePhysics {
       -this.bodyPitch*.45-this.bodyRoll*.5
     ];
     for(let i=0;i<4;i++){
-      const springForce=(targets[i]-this.suspension[i])*95;
+      const roadHeight=clamp(roadBumps[i]||0,-.11,.11);
+      const springForce=(targets[i]+roadHeight-this.suspension[i])*95;
       const dampingForce=this.suspensionVelocity[i]*15;
       this.suspensionVelocity[i]+=(springForce-dampingForce)*dt;
       this.suspension[i]=clamp(this.suspension[i]+this.suspensionVelocity[i]*dt,-.13,.13);
