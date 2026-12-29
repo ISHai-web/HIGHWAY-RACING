@@ -57,7 +57,7 @@ function buildCar() {
   const dark = mat(0x101923,.22,.48);
   const glass = new THREE.MeshPhysicalMaterial({color:0x65cce4,metalness:.45,roughness:.12,transparent:true,opacity:.48});
   // Original coupe silhouette, inspired by modern Japanese sports cars.
-  const lower = box(body,[2.02,.43,4.35],[0,.67,0],blue);\n  for(const side of [-1,1]){const beam=new THREE.SpotLight(0xdff5ff,0,82,Math.PI/8,.55,1.3);beam.position.set(side*.62,.82,-2.08);beam.target.position.set(side*.62,.35,-42);group.add(beam,beam.target);headlampLights.push(beam);}
+  const lower = box(body,[2.02,.43,4.35],[0,.67,0],blue);\n  for(const side of [-1,1]){const beam=new THREE.SpotLight(0xdff5ff,13,82,Math.PI/8,.55,1.3);beam.position.set(side*.62,.82,-2.08);beam.target.position.set(side*.62,.35,-42);group.add(beam,beam.target);headlampLights.push(beam);}
   const hood = box(body,[1.9,.22,1.25],[0,.91,-1.38],blue);
   const rear = box(body,[1.92,.3,1.05],[0,.87,1.52],blue);
   // Glazed greenhouse with a visible, modeled cockpit rather than a solid cabin block.\n  for(const x of [-.7,.7]){box(body,[.075,.66,.09],[x,1.2,-.02],blue);box(body,[.075,.66,.09],[x,1.2,.92],blue);}\n  box(body,[1.42,.12,1.72],[0,1.57,.03],blue);\n  const dash=mat(0x101820,.48,.22);\n  box(body,[1.34,.2,.38],[0,1.08,-.67],dash);\n  box(body,[.42,.08,.18],[0,1.2,-.72],mat(0x182b38,.25,.45));\n  for(const x of [-.38,.38]){\n    const seat=box(body,[.48,.62,.52],[x,1.05,.38],mat(0x151b22,.82,.08));\n    box(body,[.46,.13,.14],[x,1.37,.58],mat(0x252d36,.78,.05));\n  }\n  const wheelRim=new THREE.Mesh(new THREE.TorusGeometry(.19,.035,8,24),mat(0x111820,.35,.72));\n  wheelRim.position.set(-.43,1.18,-.39);wheelRim.rotation.y=Math.PI/2;body.add(wheelRim);\n  const steeringColumn=box(body,[.06,.06,.3],[-.43,1.12,-.22],mat(0x697985,.35,.65),[.28,0,0]);\n  box(body,[.08,.08,.22],[0,1.09,-.88],mat(0x26343d,.4,.6));
@@ -86,7 +86,7 @@ function buildCar() {
 }
 function addRoad() {
   const isCityMap = activeMap === "city";
-  const skyColor = isCityMap ? 0x9bb4c5 : 0x91aebe;
+  const skyColor = isCityMap ? 0x9bb4c5 : (activeMap==="mountain"?0x91a9b8:0x91aebe);
   scene.background = new THREE.Color(skyColor);
   scene.fog = new THREE.Fog(skyColor, isCityMap ? 85 : 145, isCityMap ? 420 : 620);
   roadGroup = new THREE.Group();
@@ -329,7 +329,7 @@ function updateTraffic(dt,playerSpeed){
   }
 }
 function rebuildMap(mapId){
-  activeMap = mapId === "city" ? "city" : "highway";
+  activeMap = ["city","mountain"].includes(mapId) ? mapId : "highway";
   if(roadGroup){scene.remove(roadGroup);roadGroup=null;}
   for(const vehicle of trafficCars) scene.remove(vehicle);
   trafficCars.length=0;
@@ -661,7 +661,7 @@ bindHold("steer-left",()=>steerInput=-1,()=>steerInput=0);
 bindHold("steer-right",()=>steerInput=1,()=>steerInput=0);
 bindHold("accelerator",()=>{throttle=true;startEngineAudio();},()=>throttle=false);
 bindHold("brake",()=>{braking=true;},()=>braking=false);
-document.querySelector("#pause-button").addEventListener("click",()=>setPaused(true));\ndocument.querySelector("#lights-toggle").addEventListener("click",()=>{headlampsOn=!headlampsOn;headlampLights.forEach(light=>light.visible=headlampsOn);document.querySelector("#lights-toggle").classList.toggle("active",headlampsOn);});\ndocument.querySelector("#camera-toggle").addEventListener("click",()=>{cockpitView=!cockpitView;});\nfunction startHorn(){if(hornNodes)return;try{const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;const ctx=new Ctx();const a=ctx.createOscillator(),b=ctx.createOscillator(),gain=ctx.createGain();a.type="sawtooth";b.type="square";a.frequency.value=392;b.frequency.value=494;gain.gain.value=.055;a.connect(gain);b.connect(gain);gain.connect(ctx.destination);a.start();b.start();hornNodes={ctx,a,b,gain};}catch(e){console.warn("Horn audio unavailable",e);}}\nfunction stopHorn(){if(!hornNodes)return;const h=hornNodes;hornNodes=null;h.gain.gain.setTargetAtTime(.0001,h.ctx.currentTime,.035);setTimeout(()=>{try{h.a.stop();h.b.stop();h.ctx.close();}catch(_){}},140);}\nbindHold("horn",startHorn,stopHorn);
+document.querySelector("#pause-button").addEventListener("click",()=>setPaused(true));\ndocument.querySelector("#lights-toggle").addEventListener("click",()=>{headlampsOn=!headlampsOn;headlampLights.forEach(light=>light.intensity=headlampsOn?13:0);document.querySelector("#lights-toggle").classList.toggle("active",headlampsOn);});\ndocument.querySelector("#camera-toggle").addEventListener("click",()=>{cockpitView=!cockpitView;});\nfunction startHorn(){if(hornNodes)return;try{const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;const ctx=new Ctx();const a=ctx.createOscillator(),b=ctx.createOscillator(),gain=ctx.createGain();a.type="sawtooth";b.type="square";a.frequency.value=392;b.frequency.value=494;gain.gain.value=.055;a.connect(gain);b.connect(gain);gain.connect(ctx.destination);a.start();b.start();hornNodes={ctx,a,b,gain};}catch(e){console.warn("Horn audio unavailable",e);}}\nfunction stopHorn(){if(!hornNodes)return;const h=hornNodes;hornNodes=null;h.gain.gain.setTargetAtTime(.0001,h.ctx.currentTime,.035);setTimeout(()=>{try{h.a.stop();h.b.stop();h.ctx.close();}catch(_){}},140);}\nbindHold("horn",startHorn,stopHorn);
 document.querySelector("#resume-button").addEventListener("click",()=>setPaused(false));
 document.querySelector("#restart-button").addEventListener("click",startDrive);
 document.querySelector("#menu-button").addEventListener("click",returnToMenu);
