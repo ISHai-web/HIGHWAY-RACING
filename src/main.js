@@ -45,6 +45,7 @@ function box(parent, size, position, material, rotation) {
 }
 function buildCar() {
   const group = new THREE.Group();
+  const body = new THREE.Group(); group.add(body); carBody=body;
   const blue = mat(0x087fae,.25,.72);
   const dark = mat(0x101923,.22,.48);
   const glass = new THREE.MeshPhysicalMaterial({color:0x65cce4,metalness:.45,roughness:.12,transparent:true,opacity:.48});
@@ -171,8 +172,8 @@ function addTraffic() {
       minimumGap:[8,6,4.8][driverProfile],
       frontSafetyGap:[31,26,22][driverProfile],
       rearSafetyGap:[24,20,18][driverProfile],
-      laneChangeCooldown:nextLaneChangeDelay(Math.random()),
-      laneDecisionTimer:1+Math.random()*3,
+      laneChangeCooldown:Math.random()*GAME_SETTINGS.traffic.laneChangeCooldownSeconds,
+      laneDecisionTimer:GAME_SETTINGS.traffic.laneCheckIntervalSeconds,laneChangePhase:0,laneChangeProgress:0,passed:false,
       brake:0,brakeLights,indicatorLights
     };
     vehicle.traverse(object=>{if(object.isMesh){object.castShadow=true;object.receiveShadow=true;}});
@@ -182,6 +183,9 @@ function addTraffic() {
 }
 function updateTraffic(dt,playerSpeed){
   const laneX=[-4.875,-1.625,1.625,4.875];
+  const playerLane=laneX.reduce((best,x,i)=>Math.abs((car.position.x-roadGroup.position.x)-x)<Math.abs((car.position.x-roadGroup.position.x)-laneX[best])?i:best,0);
+  const playerTraffic={position:{z:0},userData:{lane:playerLane,targetLane:playerLane,direction:1,speed:playerSpeed,cruiseSpeed:playerSpeed,timeHeadway:1.6,minimumGap:2}};
+  const allTraffic=[...trafficCars,playerTraffic];
   for(let i=0;i<trafficCars.length;i++){
     const vehicle=trafficCars[i],ai=vehicle.userData;
     const localLane=ai.lane;
@@ -213,12 +217,15 @@ function updateTraffic(dt,playerSpeed){
       if(bestLane!==ai.lane){ai.targetLane=bestLane;ai.laneChangePhase=1;ai.laneChangeProgress=0;ai.laneDecisionTimer=0;}
     }
     if(ai.targetLane!==ai.lane){
-      const targetX=roadGroup.position.x+laneX[ai.targetLane];
-      vehicle.position.x=THREE.MathUtils.damp(vehicle.position.x,targetX,2.1,dt);
-      if(Math.abs(vehicle.position.x-targetX)<.12){
-        ai.lane=ai.targetLane;
-        ai.laneChangeCooldown=nextLaneChangeDelay(Math.random());
-        ai.laneDecisionTimer=8+Math.random()*12;
+      if(ai.laneChangePhase===1){
+        ai.laneChangeProgress+=dt;
+        if(ai.laneChangeProgress>=GAME_SETTINGS.traffic.indicatorBeforeLaneChangeSeconds){ai.laneChangePhase=2;ai.laneChangeProgress=0;}
+      }else if(ai.laneChangePhase===2){
+        ai.laneChangeProgress+=dt;
+        const t=THREE.MathUtils.clamp(ai.laneChangeProgress/GAME_SETTINGS.traffic.laneChangeDurationSeconds,0,1);
+        const fromX=roadGroup.position.x+laneX[ai.lane],toX=roadGroup.position.x+laneX[ai.targetLane];
+        vehicle.position.x=THREE.MathUtils.lerp(fromX,toX,t*t*(3-2*t));
+        if(t>=1){ai.lane=ai.targetLane;ai.laneChangePhase=0;ai.laneChangeCooldown=GAME_SETTINGS.traffic.laneChangeCooldownSeconds;ai.laneDecisionTimer=GAME_SETTINGS.traffic.laneCheckIntervalSeconds;}
       }
     }else{
       const laneTarget=roadGroup.position.x+laneX[ai.lane];
@@ -226,8 +233,13 @@ function updateTraffic(dt,playerSpeed){
     }
     const relativeSpeed=ai.direction===1?playerSpeed-ai.speed:playerSpeed+ai.speed;
     vehicle.position.z+=relativeSpeed*dt;
-    // Recycle cars after they pass or leave the visible approach zone.
-    if(vehicle.position.z>32||vehicle.position.z< -760){
+    if(ai.direction===1&&vehicle.position.z>4&&!ai.passed){
+      ai.passed=true;
+      const sideGap=Math.abs(vehicle.position.x-car.position.x);
+      if(sideGap>1.8&&sideGap<4.5){score+=250;closeOvertakes++;}
+    }
+    // Recycle cars after they pass 50 m behind or leave the approach zone.
+    if(vehicle.position.z>GAME_SETTINGS.traffic.removeBehindMeters||vehicle.position.z< -760){
       const lane=ai.direction===1?Math.floor(Math.random()*2):2+Math.floor(Math.random()*2);
       ai.lane=lane;ai.targetLane=lane;
       ai.speed=ai.direction===1?19+Math.random()*10:19+Math.random()*10;
