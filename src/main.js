@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { VehiclePhysics } from "./vehicle-physics.js";
 
 const canvas = document.querySelector("#world");
 const loading = document.querySelector("#loading");
@@ -10,8 +11,9 @@ const pauseLayer = document.querySelector("#pause-layer");
 const speedReadout = document.querySelector("#speed-value");
 const gearReadout = document.querySelector("#gear-value");
 const clock = new THREE.Clock();
+const vehiclePhysics = new VehiclePhysics();
 
-let renderer, scene, camera, car, wheels = [], frontWheels = [], roadGroup;
+let renderer, scene, camera, car, wheels = [], frontWheels = [], wheelBaseY = [], roadGroup;
 const trafficCars = [];
 let driving = false, paused = false, speed = 0, distance = 0;
 let steering = 0, steerInput = 0, throttle = false, braking = false;
@@ -61,7 +63,7 @@ function buildCar() {
   const rimMat = mat(0x9baab6,.25,.8);
   for (const x of [-1.02,1.02]) for (const z of [-1.38,1.38]) {
     const tire = new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,.24,18),tireMat);
-    tire.rotation.z=Math.PI/2;tire.position.set(x,.42,z);group.add(tire);wheels.push(tire);
+    tire.rotation.z=Math.PI/2;tire.position.set(x,.42,z);group.add(tire);wheels.push(tire);wheelBaseY.push(.42);
     if(z<0)frontWheels.push(tire);
     const rim = new THREE.Mesh(new THREE.CylinderGeometry(.21,.21,.25,12),rimMat);
     rim.rotation.z=Math.PI/2;rim.position.set(x*1.005,.42,z);group.add(rim);
@@ -163,7 +165,7 @@ function resize(){
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
 }
 function startDrive(){
-  driving=true;paused=false;speed=0;distance=0;
+  driving=true;paused=false;speed=0;distance=0;steering=0;vehiclePhysics.reset();
   // Enter immersive browser fullscreen from this user tap when supported.
   if(!document.fullscreenElement && document.documentElement.requestFullscreen){
     document.documentElement.requestFullscreen({navigationUI:"hide"}).then(()=>{
@@ -200,29 +202,19 @@ function update(dt){
   if(!driving||paused)return;
   const accel=throttle||keys.ArrowUp||keys.KeyW;
   const brake=braking||keys.ArrowDown||keys.KeyS;
-  if(accel)speed=Math.min(MAX_SPEED,speed+92*dt);
-  else speed=Math.max(0,speed-10*dt);
-  if(brake)speed=Math.max(0,speed-145*dt);
   const left=keys.ArrowLeft||keys.KeyA;
   const right=keys.ArrowRight||keys.KeyD;
   const target=(left?-1:0)+(right?1:0)+steerInput;
-  const velocity=speed/3.6;
-  // Electric power steering: slow the steering wheel response as speed rises.
-  const steeringResponse=4.2/(1+velocity/65)+1.6;
-  steering=THREE.MathUtils.damp(steering,THREE.MathUtils.clamp(target,-1,1),steeringResponse,dt);
-  // Bicycle-model steering with a strict yaw-rate limit prevents twitchy lane changes at speed.
-  const move=velocity*dt;
-  const maxSteerAngle=0.42/(1+speed/35)+0.02;
-  const steeringAngle=-steering*maxSteerAngle;
-  const wheelbase=2.7;
-  const rawYawRate=velocity*Math.tan(steeringAngle)/wheelbase;
-  const maxYawRate=0.95/(1+velocity/22)+0.12;
-  const yawRate=THREE.MathUtils.clamp(rawYawRate,-maxYawRate,maxYawRate);
-  car.rotation.y+=yawRate*dt;
-  // Keep the car near the camera while moving the road and traffic opposite its heading.
+  // Fixed-substep vehicle model: drivetrain, drag, braking, tyre grip and suspension.
+  const state=vehiclePhysics.step(dt,{throttle:accel,brake,steer:target});
+  speed=state.kmh;
+  steering=state.steering;
+  const move=state.speed*dt;
   const heading=car.rotation.y;
-  const worldShiftX=Math.sin(heading)*move;
-  const worldShiftZ=Math.cos(heading)*move;
+  car.rotation.y+=state.yawRate*dt;
+  const lateralMove=state.lateralSpeed*dt;
+  const worldShiftX=Math.sin(heading)*move-Math.cos(heading)*lateralMove;
+  const worldShiftZ=Math.cos(heading)*move+Math.sin(heading)*lateralMove;
   distance+=move;
   roadGroup.position.x+=worldShiftX;
   roadGroup.position.z=distance%2200;
@@ -235,10 +227,18 @@ function update(dt){
       vehicle.position.x=roadGroup.position.x+[-4.25,0,4.25][(i+Math.floor(distance/520))%3];
     }
   }
-  // Front tyres visibly follow the steering input; all tyres rotate with road speed.
-  frontWheels.forEach(w=>{w.rotation.y=steeringAngle;});
-  wheels.forEach(w=>w.rotation.x-=move*1.7);
-  // Follow from behind the car in its local direction; time-based damping keeps it stable at 30–120 FPS.
+  // Chassis pitch/roll and four damped wheel travels make weight transfer visible.
+  car.rotation.x=state.bodyPitch;
+  car.rotation.z=state.bodyRoll;
+  car.position.y=.01+(state.suspension[0]+state.suspension[1]+state.suspension[2]+state.suspension[3])*.25;
+  const wheelSuspensionOrder=[0,2,1,3];
+  wheels.forEach((w,i)=>{
+    w.position.y=wheelBaseY[i]+state.suspension[wheelSuspensionOrder[i]];
+    w.rotation.x-=state.speed*dt/.4;
+  });
+  const roadWheelAngle=-state.steering*(.48/(1+state.speed/38)+.018);
+  frontWheels.forEach(w=>{w.rotation.y=roadWheelAngle;});
+  // Smooth chase camera follows the chassis without snapping during a lane change.
   cameraGoal.copy(cameraOffset).applyQuaternion(car.quaternion).add(car.position);
   cameraAimGoal.copy(cameraAimOffset).applyQuaternion(car.quaternion).add(car.position);
   if(!cameraInitialized){camera.position.copy(cameraGoal);cameraTarget.copy(cameraAimGoal);cameraInitialized=true;}
@@ -250,7 +250,7 @@ function update(dt){
   }
   camera.lookAt(cameraTarget);
   speedReadout.textContent=String(Math.round(speed));
-  gearReadout.textContent=speed<1?"N":speed<35?"1":speed<75?"2":speed<120?"3":speed<170?"4":"5";
+  gearReadout.textContent=state.gear<0?"R":state.gear===0?"N":String(state.gear);
   const km=Math.floor(distance/1000);
   document.querySelector("#distance-value").textContent=km+"."+Math.floor((distance%1000)/100)+" KM";
 }
