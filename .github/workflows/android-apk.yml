@@ -19,10 +19,20 @@ permissions:
 
 jobs:
   build-apk:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Set up Node.js for source checks
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check web game source and physics before packaging
+        run: |
+          node --check src/main.js
+          node --check src/garage.js
+          node --check src/environment.js
+          node --test tests/vehicle-physics.test.mjs tests/traffic-ai.test.mjs tests/road-surface.test.mjs
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
