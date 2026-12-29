@@ -23,8 +23,8 @@ function nearest(vehicle,lane,vehicles,direction){
 }
 export function isLaneChangeSafe(targetLane,vehicle,vehicles,direction,safety={}){
   const {ahead,behind,front,rear}=nearest(vehicle,targetLane,vehicles,direction);
-  if(ahead&&front<(safety.frontGap??18))return false;
-  if(behind&&rear<(safety.rearGap??18))return false;
+  if(ahead&&front<(safety.frontGap??26))return false;
+  if(behind&&rear<(safety.rearGap??20))return false;
   return true;
 }
 export function laneChangeAdvantage(vehicle,targetLane,vehicles,direction){
