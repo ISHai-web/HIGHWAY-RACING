@@ -21,7 +21,8 @@ const trafficCars = [];
 let driving = false, paused = false, speed = 0, distance = 0;
 let steering = 0, steerInput = 0, throttle = false, braking = false;
 let cameraInitialized = false;
-let collisionCooldown = 0, collisionKick = 0, score = 0, closeOvertakes = 0, previousOvertakeDistance = 0, playerBrakeLights = [];\nlet engineAudio = null;
+let collisionCooldown = 0, collisionKick = 0, score = 0, closeOvertakes = 0, previousOvertakeDistance = 0, playerBrakeLights = [];
+let engineAudio = null;
 const cameraOffset = new THREE.Vector3(0,3.9,8.2);
 const cameraAimOffset = new THREE.Vector3(0,1.05,-7.5);
 const cameraGoal = new THREE.Vector3();
@@ -403,10 +404,12 @@ function update(dt){
     cameraTarget.lerp(cameraAimGoal,1-Math.exp(-8.0*dt));
   }
   camera.lookAt(cameraTarget);
-  speedReadout.textContent=String(Math.round(speed));\n  const scoreNode=document.querySelector("#score-value");if(scoreNode)scoreNode.textContent=String(Math.floor(score));
+  speedReadout.textContent=String(Math.round(speed));
+  const scoreNode=document.querySelector("#score-value");if(scoreNode)scoreNode.textContent=String(Math.floor(score));
   gearReadout.textContent=state.gear===0?"N":String(state.gear);
   const km=Math.floor(distance/1000);
-  document.querySelector("#distance-value").textContent=km+"."+Math.floor((distance%1000)/100)+" KM";\n  score+=0;
+  document.querySelector("#distance-value").textContent=km+"."+Math.floor((distance%1000)/100)+" KM";
+  score+=0;
 }
 function animate(){
   requestAnimationFrame(animate);
@@ -446,7 +449,13 @@ try{
   console.error("3D initialization failed:",error);
   label.textContent="3D GRAPHICS UNAVAILABLE — PLEASE RELOAD";
 }
-document.querySelector("#play-button").addEventListener("click",()=>{startEngineAudio();startDrive();});\nfunction startEngineAudio(){\n  if(engineAudio)return;\n  try{const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;const ctx=new Ctx(),osc=ctx.createOscillator(),gain=ctx.createGain();osc.type="sawtooth";osc.frequency.value=75;gain.gain.value=.0001;osc.connect(gain);gain.connect(ctx.destination);osc.start();engineAudio={ctx,osc,gain};}catch(e){console.warn("Engine audio unavailable",e);}\n}\nfunction updateEngineAudio(){if(!engineAudio)return;const {ctx,osc,gain}=engineAudio;if(ctx.state==="suspended")ctx.resume().catch(()=>{});osc.frequency.setTargetAtTime(65+speed*1.5,ctx.currentTime,.08);gain.gain.setTargetAtTime(driving&&!paused&&throttle?.035:.0001,ctx.currentTime,.12);}\n
+document.querySelector("#play-button").addEventListener("click",()=>{startEngineAudio();startDrive();});
+function startEngineAudio(){
+  if(engineAudio)return;
+  try{const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;const ctx=new Ctx(),osc=ctx.createOscillator(),gain=ctx.createGain();osc.type="sawtooth";osc.frequency.value=75;gain.gain.value=.0001;osc.connect(gain);gain.connect(ctx.destination);osc.start();engineAudio={ctx,osc,gain};}catch(e){console.warn("Engine audio unavailable",e);}
+}
+function updateEngineAudio(){if(!engineAudio)return;const {ctx,osc,gain}=engineAudio;if(ctx.state==="suspended")ctx.resume().catch(()=>{});osc.frequency.setTargetAtTime(65+speed*1.5,ctx.currentTime,.08);gain.gain.setTargetAtTime(driving&&!paused&&throttle?.035:.0001,ctx.currentTime,.12);}
+
 document.querySelectorAll("[data-panel]").forEach(button=>button.addEventListener("click",()=>showNotice(button.dataset.panel.toUpperCase(),button.dataset.panel==="garage"?"The 3D garage and vehicle selection are planned for a later milestone.":"Graphics, sound and detailed settings will arrive in later milestones.")));
 function showNotice(title,copy){
   document.querySelector("#notice-title").textContent=title;
