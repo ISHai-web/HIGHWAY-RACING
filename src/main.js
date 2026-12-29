@@ -140,7 +140,15 @@ function addTraffic() {
       const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.29,.29,.16,12),mat(0x080b0f,.9,0));
       wheel.rotation.z=Math.PI/2;wheel.position.set(x,.32,z);vehicle.add(wheel);
     }
-    const direction=i%4<2?1:-1; // Two lanes each way; Pakistan-style left-hand traffic.
+    const brakeLights=[];
+    const indicatorLights=[];
+    const brakeMaterial=new THREE.MeshStandardMaterial({color:0x550000,emissive:0xff1010,emissiveIntensity:.08});
+    const indicatorMaterial=new THREE.MeshStandardMaterial({color:0x664000,emissive:0xffa000,emissiveIntensity:.05});
+    for(const x of [-.62,.62]){
+      brakeLights.push(box(vehicle,[.28,.1,.035],[x,.86,1.78],brakeMaterial));
+      indicatorLights.push(box(vehicle,[.12,.1,.035],[x*1.42,.86,1.78],indicatorMaterial));
+    }
+    const direction=i%4<2?1:-1; // Two lanes each way; left-hand traffic.
     const lane=i%4;
     vehicle.rotation.y=direction===1?0:Math.PI;
     vehicle.position.set(laneX[lane],0,-80-i*78);
@@ -172,7 +180,7 @@ function updateTraffic(dt,playerSpeed){
     }
     const accel=carFollowingAcceleration(ai.speed,ai.cruiseSpeed,frontGap,leader?ai.speed-leader.speed:0);
     ai.speed=THREE.MathUtils.clamp(ai.speed+accel*dt,ai.direction===1?8:18,ai.cruiseSpeed);
-    ai.brake=accel<-1.2?1:0;
+    ai.brake=accel<-1.2?1:0;\n    for(const light of ai.brakeLights)light.material.emissiveIntensity=ai.brake?2.2:.08;\n    const indicatorOn=ai.targetLane!==ai.lane&&Math.sin(clock.elapsedTime*10)>0;\n    for(const light of ai.indicatorLights)light.material.emissiveIntensity=indicatorOn?2.5:.05;
     ai.decisionTimer-=dt;
     if(ai.direction===1&&ai.decisionTimer<=0){
       ai.decisionTimer=1.1+Math.random()*1.4;
