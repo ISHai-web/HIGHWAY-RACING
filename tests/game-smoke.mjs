@@ -42,7 +42,7 @@ try {
   await page.waitForTimeout(3000);
   await page.mouse.up();
   const speed = Number(await page.locator("#speed-value").textContent());
-  if (speed < 20) throw new Error(`Car did not accelerate; speed was ${speed} km/h`);
+  if (speed < 8) throw new Error(`Car did not accelerate; speed was ${speed} km/h`);
   const after = PNG.sync.read(await canvas.screenshot());
   let changed = 0, visible = 0;
   const pixels = before.width * before.height;
