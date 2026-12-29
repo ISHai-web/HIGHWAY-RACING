@@ -122,7 +122,7 @@ export class VehiclePhysics {
       yawRate:this.yawRate,lateralSpeed:this.lateralSpeed,
       longitudinalAcceleration:this.longitudinalAcceleration,
       lateralAcceleration:this.lateralAcceleration,
-      engineRPM:this.engineRPM,gear:this.speed<.5?-1:this.gear+1,
+      engineRPM:this.engineRPM,gear:this.speed<.5?0:this.gear+1,
       bodyPitch:this.bodyPitch,bodyRoll:this.bodyRoll,
       wheelSpin:this.wheelSpin,slip:this.slip,
       suspension:[...this.suspension]
