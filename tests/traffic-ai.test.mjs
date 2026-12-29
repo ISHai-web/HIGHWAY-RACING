@@ -47,8 +47,6 @@ test("oncoming traffic uses its own forward and rear safety directions",()=>{
   assert.equal(isLaneChangeSafe(3,self,[self,front],-1),false);
   assert.equal(isLaneChangeSafe(3,self,[self,rear],-1),false);
 });
-test("lane-change cooldown is randomized between one and three minutes",()=>{
-  assert.equal(nextLaneChangeDelay(0),60);
-  assert.equal(nextLaneChangeDelay(.5),120);
-  assert.equal(nextLaneChangeDelay(1),180);
+test("lane-change cooldown follows the guide four-second interval",()=>{
+  assert.equal(nextLaneChangeDelay(),4);
 });

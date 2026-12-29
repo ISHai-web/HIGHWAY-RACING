@@ -18,7 +18,7 @@ test("coasting and braking reduce speed",()=>{
   for(let i=0;i<90;i++)car.step(1/60,{});
   const coast=car.speed;
   for(let i=0;i<60;i++)car.step(1/60,{brake:true});
-  assert.ok(coast<before,"coasting should lose speed to drag and rolling resistance");
+  assert.ok(coast<before,"coasting should lose speed at the guide rate");
   assert.ok(car.speed<coast,"braking should slow the car further");
 });
 test("steering creates a stable turn and chassis weight transfer",()=>{
