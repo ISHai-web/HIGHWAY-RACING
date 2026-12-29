@@ -157,12 +157,6 @@ function addTraffic() {
 }
 function updateTraffic(dt,playerSpeed){
   const laneX=[-4.875,-1.625,1.625,4.875];
-  const laneVehicles=trafficCars.map(vehicle=>({
-    lane:vehicle.userData.targetLane,
-    direction:vehicle.userData.direction,
-    z:vehicle.position.z,
-    speed:vehicle.userData.speed
-  }));
   for(let i=0;i<trafficCars.length;i++){
     const vehicle=trafficCars[i],ai=vehicle.userData;
     const localLane=ai.lane;
@@ -250,7 +244,7 @@ function startDrive(){
       if(screen.orientation?.lock) screen.orientation.lock("landscape").catch(()=>{});
     }).catch(()=>{});
   }
-  car.position.set(-1.625,0,0);car.rotation.set(0,0,0);
+  car.position.set(-4.875,0,0);car.rotation.set(0,0,0);
   collisionCooldown=0;collisionKick=0;
   roadGroup.position.set(0,0,0);
   trafficCars.forEach((vehicle,i)=>{const lane=i%4;vehicle.userData.lane=lane;vehicle.userData.targetLane=lane;vehicle.position.set([-4.875,-1.625,1.625,4.875][lane],0,-80-i*78);vehicle.rotation.y=vehicle.userData.direction===1?0:Math.PI;});
@@ -292,7 +286,6 @@ function update(dt){
   car.rotation.y+=state.yawRate*dt;
   const lateralMove=state.lateralSpeed*dt;
   const worldShiftX=Math.sin(heading)*move-Math.cos(heading)*lateralMove;
-  const worldShiftZ=Math.cos(heading)*move+Math.sin(heading)*lateralMove;
   distance+=move;
   roadGroup.position.x+=worldShiftX;
   roadGroup.position.z=distance%2200;
@@ -301,7 +294,7 @@ function update(dt){
   collisionCooldown=Math.max(0,collisionCooldown-dt);
   let hitVehicle=null;
   for(const vehicle of trafficCars){
-    if(Math.abs(vehicle.position.x-car.position.x)<1.62&&Math.abs(vehicle.position.z-car.position.z)<3.65){
+    if(Math.abs(vehicle.position.x-car.position.x)<1.85&&Math.abs(vehicle.position.z-car.position.z)<3.9){
       hitVehicle=vehicle;break;
     }
   }
