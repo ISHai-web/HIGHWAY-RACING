@@ -11,7 +11,7 @@ const speedReadout = document.querySelector("#speed-value");
 const gearReadout = document.querySelector("#gear-value");
 const clock = new THREE.Clock();
 
-let renderer, scene, camera, car, wheels = [], roadGroup;
+let renderer, scene, camera, car, wheels = [], frontWheels = [], roadGroup;
 const trafficCars = [];
 let driving = false, paused = false, speed = 0, distance = 0;
 let steering = 0, steerInput = 0, throttle = false, braking = false;
@@ -62,6 +62,7 @@ function buildCar() {
   for (const x of [-1.02,1.02]) for (const z of [-1.38,1.38]) {
     const tire = new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,.24,18),tireMat);
     tire.rotation.z=Math.PI/2;tire.position.set(x,.42,z);group.add(tire);wheels.push(tire);
+    if(z<0)frontWheels.push(tire);
     const rim = new THREE.Mesh(new THREE.CylinderGeometry(.21,.21,.25,12),rimMat);
     rim.rotation.z=Math.PI/2;rim.position.set(x*1.005,.42,z);group.add(rim);
   }
@@ -170,7 +171,7 @@ function startDrive(){
     }).catch(()=>{});
   }
   car.position.set(0,0,0);car.rotation.set(0,0,0);
-  roadGroup.position.z=0;
+  roadGroup.position.set(0,0,0);
   trafficCars.forEach((vehicle,i)=>{vehicle.position.set([-4.25,0,4.25][i%3],0,-65-i*85)});
   camera.position.set(0,4.0,8.2);
   cameraTarget.set(0,1.05,-7.5);
@@ -206,22 +207,33 @@ function update(dt){
   const right=keys.ArrowRight||keys.KeyD;
   const target=(left?-1:0)+(right?1:0)+steerInput;
   steering=THREE.MathUtils.damp(steering,THREE.MathUtils.clamp(target,-1,1),7,dt);
-  // Convert displayed km/h to metres per second for accurate world movement.
-  const move=(speed/3.6)*dt;
-  // Keep the player car near the origin and scroll the world toward it.
-  // Moving the road and traffic is what creates visible forward motion in a chase view.
+  // Convert the displayed km/h to m/s, then use a bicycle-model steering response.
+  const velocity=speed/3.6;
+  const move=velocity*dt;
+  // Electric power steering feel: responsive at low speed, progressively calmer at speed.
+  const maxSteerAngle=0.42/(1+speed/35)+0.02;
+  const steeringAngle=-steering*maxSteerAngle;
+  const wheelbase=2.7;
+  const yawRate=velocity*Math.tan(steeringAngle)/wheelbase;
+  car.rotation.y+=yawRate*dt;
+  // Keep the car near the camera while moving the road and traffic opposite its heading.
+  const heading=car.rotation.y;
+  const worldShiftX=Math.sin(heading)*move;
+  const worldShiftZ=Math.cos(heading)*move;
   distance+=move;
+  roadGroup.position.x+=worldShiftX;
   roadGroup.position.z=distance%2200;
   for(let i=0;i<trafficCars.length;i++){
     const vehicle=trafficCars[i];
-    vehicle.position.z+=move*.92;
+    vehicle.position.x+=worldShiftX;
+    vehicle.position.z+=worldShiftZ*.92;
     if(vehicle.position.z>18){
       vehicle.position.z=-520-(i*48);
-      vehicle.position.x=[-4.25,0,4.25][(i+Math.floor(distance/520))%3];
+      vehicle.position.x=roadGroup.position.x+[-4.25,0,4.25][(i+Math.floor(distance/520))%3];
     }
   }
-  car.position.x=THREE.MathUtils.clamp(car.position.x+steering*(.9+speed/150)*dt,-4.65,4.65);
-  car.rotation.y=THREE.MathUtils.damp(car.rotation.y,-steering*.13,5,dt);
+  // Front tyres visibly follow the steering input; all tyres rotate with road speed.
+  frontWheels.forEach(w=>{w.rotation.y=steeringAngle;});
   wheels.forEach(w=>w.rotation.x-=move*1.7);
   // Follow from behind the car in its local direction; time-based damping keeps it stable at 30–120 FPS.
   cameraGoal.copy(cameraOffset).applyQuaternion(car.quaternion).add(car.position);
