@@ -79,7 +79,7 @@ export class VehiclePhysics {
     // and guide the car toward the centre of its current lane.
     const laneAssist=assist
       ? clamp(-headingError*GAME_SETTINGS.steering.laneAssistHeadingGain
-        -laneOffset*GAME_SETTINGS.steering.laneAssistOffsetGain,-.42,.42)
+        +laneOffset*GAME_SETTINGS.steering.laneAssistOffsetGain,-.42,.42)
       : 0;
     const yawTarget=assist?laneAssist:steeringYaw;
     this.yawRate=damp(this.yawRate,yawTarget,GAME_SETTINGS.steering.yawResponse,dt);
