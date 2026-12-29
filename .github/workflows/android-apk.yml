@@ -8,6 +8,10 @@ on:
       - "app/**"
       - "build.gradle"
       - "settings.gradle"
+      - "src/**"
+      - "index.html"
+      - "sw.js"
+      - "manifest.json"
       - ".github/workflows/android-apk.yml"
 
 permissions:
