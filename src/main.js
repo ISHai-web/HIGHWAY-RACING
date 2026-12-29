@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { VehiclePhysics } from "./vehicle-physics.js";
 import { carFollowingAcceleration, isLaneChangeSafe } from "./traffic-ai.js";
+import { ROAD_FEATURES, sampleRoadSurface } from "./road-surface.js";
 
 const canvas = document.querySelector("#world");
 const loading = document.querySelector("#loading");
@@ -71,6 +72,7 @@ function buildCar() {
     rim.rotation.z=Math.PI/2;rim.position.set(x*1.005,.42,z);group.add(rim);
   }
   group.position.set(0,0,0);
+  group.traverse(object=>{if(object.isMesh){object.castShadow=true;object.receiveShadow=true;}});
   return group;
 }
 function addRoad() {
@@ -78,9 +80,9 @@ function addRoad() {
   scene.add(roadGroup);
   const asphalt=mat(0x202832,.94,0), ground=mat(0x14251f,1,0), rail=mat(0x778b99,.38,.7);
   const road = new THREE.Mesh(new THREE.PlaneGeometry(13,2200),asphalt);
-  road.rotation.x=-Math.PI/2;road.position.set(0,-.07,-1000);roadGroup.add(road);
+  road.rotation.x=-Math.PI/2;road.position.set(0,-.07,-1000);road.receiveShadow=true;roadGroup.add(road);
   const grass = new THREE.Mesh(new THREE.PlaneGeometry(240,2200),ground);
-  grass.rotation.x=-Math.PI/2;grass.position.set(0,-.16,-1000);roadGroup.add(grass);
+  grass.rotation.x=-Math.PI/2;grass.position.set(0,-.16,-1000);grass.receiveShadow=true;roadGroup.add(grass);
   const lineMat = new THREE.MeshBasicMaterial({color:0xe3e9e9});
   const yellow = new THREE.MeshBasicMaterial({color:0xf2c94c});
   for(let z=12;z>-2100;z-=12){
@@ -88,6 +90,13 @@ function addRoad() {
       const line=new THREE.Mesh(new THREE.BoxGeometry(.095,.018,5.5),lineMat);
       line.position.set(x,.005,z);roadGroup.add(line);
     }
+  }
+  // Small asphalt repairs and low-profile bumps make the road surface readable.
+  const repairMat=mat(0x171e24,.98,0), bumpMat=mat(0x3b444a,.9,0);
+  for(const feature of ROAD_FEATURES){
+    const patch=box(roadGroup,[2.9,.012,feature.width],[feature.laneX,-.057,-feature.distance],feature.type==="pothole"?repairMat:bumpMat);
+    patch.receiveShadow=true;
+    if(feature.type==="bump")box(roadGroup,[2.85,.025,.22],[feature.laneX,-.043,-feature.distance],bumpMat);
   }
   // Painted centre separation: two lanes in each direction, without a concrete divider.
   for(const x of [-.12,.12]){
@@ -159,6 +168,7 @@ function addTraffic() {
       decisionTimer:1+Math.random()*2,
       brake:0,brakeLights,indicatorLights
     };
+    vehicle.traverse(object=>{if(object.isMesh){object.castShadow=true;object.receiveShadow=true;}});
     scene.add(vehicle);
     trafficCars.push(vehicle);
   }
@@ -228,12 +238,23 @@ function init() {
   renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:"high-performance"});
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
   renderer.setSize(innerWidth,innerHeight);
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure=1.05;
   scene.add(new THREE.HemisphereLight(0xd8efff,0x344238,2.1));
   const sun=new THREE.DirectionalLight(0xffedcf,2.5);
-  sun.position.set(-30,55,35);scene.add(sun);
+  sun.position.set(-30,55,35);
+  sun.castShadow=true;
+  const shadowSize=innerWidth<800?512:1024;
+  sun.shadow.mapSize.set(shadowSize,shadowSize);
+  sun.shadow.camera.left=-34;sun.shadow.camera.right=34;
+  sun.shadow.camera.top=72;sun.shadow.camera.bottom=-72;
+  sun.shadow.camera.near=.5;sun.shadow.camera.far=190;
+  sun.shadow.bias=-.00025;sun.shadow.normalBias=.025;
+  sun.shadow.camera.updateProjectionMatrix();
+  scene.add(sun);
   addRoad();
   car=buildCar();scene.add(car);
   addTraffic();
@@ -289,7 +310,13 @@ function update(dt){
   const left=keys.ArrowLeft||keys.KeyA;
   const right=keys.ArrowRight||keys.KeyD;
   const target=(left?-1:0)+(right?1:0)+steerInput;
-  const state=vehiclePhysics.step(dt,{throttle:accel,brake,steer:target});
+  const frontLeft=sampleRoadSurface(distance+1.38,car.position.x-1.02);
+  const frontRight=sampleRoadSurface(distance+1.38,car.position.x+1.02);
+  const rearLeft=sampleRoadSurface(distance-1.38,car.position.x-1.02);
+  const rearRight=sampleRoadSurface(distance-1.38,car.position.x+1.02);
+  const surfaceGrip=Math.min(frontLeft.grip,frontRight.grip,rearLeft.grip,rearRight.grip);
+  const roadBumps=[frontLeft.height,frontRight.height,rearLeft.height,rearRight.height];
+  const state=vehiclePhysics.step(dt,{throttle:accel,brake,steer:target,surfaceGrip,roadBumps});
   speed=state.kmh;
   steering=state.steering;
   const move=state.speed*dt;
@@ -332,8 +359,13 @@ function update(dt){
   });
   const roadWheelAngle=-state.steering*(.48/(1+state.speed/38)+.018);
   frontWheels.forEach(w=>{w.rotation.y=roadWheelAngle;});
+  camera.fov=THREE.MathUtils.damp(camera.fov,56+Math.min(7,speed/55*7)+state.slip*1.5,2.4,dt);
+  camera.updateProjectionMatrix();
+  cameraOffset.z=8.2+Math.min(1.15,speed/55);
+  cameraOffset.y=3.9+Math.min(.32,speed/95);
   cameraGoal.copy(cameraOffset).applyQuaternion(car.quaternion).add(car.position);
   cameraAimGoal.copy(cameraAimOffset).applyQuaternion(car.quaternion).add(car.position);
+  cameraGoal.y+=Math.sin(clock.elapsedTime*28)*Math.min(.018,speed*.00025);
   if(!cameraInitialized){camera.position.copy(cameraGoal);cameraTarget.copy(cameraAimGoal);cameraInitialized=true;}
   else {
     camera.position.lerp(cameraGoal,1-Math.exp(-5.5*dt));
