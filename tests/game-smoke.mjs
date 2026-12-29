@@ -70,7 +70,7 @@ try {
   await page.locator("#confirm-map").click();
   await page.waitForSelector("#drive-hud:not(.hidden)", { timeout: 10000 });
   await page.waitForTimeout(700);
-  const mobile=await browser.newPage({viewport:{width:360,height:640},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+  const mobile=await browser.newPage({viewport:{width:360,height:480},deviceScaleFactor:1,isMobile:true,hasTouch:true});
   mobile.on("pageerror",error=>errors.push(error.message));
   await mobile.goto("http://127.0.0.1:4173/",{waitUntil:"networkidle",timeout:60000});
   await mobile.waitForTimeout(700);
