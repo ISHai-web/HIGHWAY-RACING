@@ -29,7 +29,7 @@ jobs:
           node --check src/main.js
           node --check src/vehicle-physics.js
           node --check tests/game-smoke.mjs
-          node --test tests/vehicle-physics.test.mjs
+          node --test tests/vehicle-physics.test.mjs tests/traffic-ai.test.mjs
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload site
