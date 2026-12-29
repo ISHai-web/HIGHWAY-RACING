@@ -155,7 +155,7 @@ function addTraffic() {
     trafficCars.push(vehicle);
   }
 }
-function updateTraffic(dt,playerSpeed,worldShiftX){
+function updateTraffic(dt,playerSpeed){
   const laneX=[-4.875,-1.625,1.625,4.875];
   const laneVehicles=trafficCars.map(vehicle=>({
     lane:vehicle.userData.targetLane,
@@ -200,7 +200,6 @@ function updateTraffic(dt,playerSpeed,worldShiftX){
       const laneTarget=roadGroup.position.x+laneX[ai.lane];
       vehicle.position.x=THREE.MathUtils.damp(vehicle.position.x,laneTarget,3.2,dt);
     }
-    vehicle.position.x+=worldShiftX;
     const relativeSpeed=ai.direction===1?playerSpeed-ai.speed:playerSpeed+ai.speed;
     vehicle.position.z+=relativeSpeed*dt;
     // Recycle cars after they pass or leave the visible approach zone.
@@ -297,7 +296,7 @@ function update(dt){
   distance+=move;
   roadGroup.position.x+=worldShiftX;
   roadGroup.position.z=distance%2200;
-  updateTraffic(dt,state.speed,worldShiftX);
+  updateTraffic(dt,state.speed);
   // Predictive overlap check: apply one impact, then a short cooldown to avoid repeated damage.
   collisionCooldown=Math.max(0,collisionCooldown-dt);
   let hitVehicle=null;
