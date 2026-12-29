@@ -56,3 +56,6 @@ body.collision-hit .drive-hud:after{
   animation:impact-flash .18s ease-out both;
 }
 @keyframes impact-flash{0%{opacity:1}100%{opacity:0}}
+
+/* Guide update: score HUD and impact feedback */
+#score-value{color:#7de5ff;font-variant-numeric:tabular-nums}.collision-hit #world{filter:brightness(.72) saturate(1.5)}
