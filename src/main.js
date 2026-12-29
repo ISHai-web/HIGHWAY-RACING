@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { VehiclePhysics } from "./vehicle-physics.js";
-import { carFollowingAcceleration, laneChangeAdvantage } from "./traffic-ai.js";
+import { carFollowingAcceleration, laneChangeAdvantage, nextLaneChangeDelay } from "./traffic-ai.js";
 import { ROAD_FEATURES, sampleRoadSurface } from "./road-surface.js";
 
 const canvas = document.querySelector("#world");
@@ -170,7 +170,8 @@ function addTraffic() {
       minimumGap:[8,6,4.8][driverProfile],
       frontSafetyGap:[31,26,22][driverProfile],
       rearSafetyGap:[24,20,18][driverProfile],
-      decisionTimer:1+Math.random()*2,
+      laneChangeCooldown:nextLaneChangeDelay(Math.random()),
+      laneDecisionTimer:1+Math.random()*3,
       brake:0,brakeLights,indicatorLights
     };
     vehicle.traverse(object=>{if(object.isMesh){object.castShadow=true;object.receiveShadow=true;}});
@@ -184,14 +185,12 @@ function updateTraffic(dt,playerSpeed){
     const vehicle=trafficCars[i],ai=vehicle.userData;
     const localLane=ai.lane;
     let leader=null,frontGap=Infinity;
-    if(ai.direction===1){
-      for(let j=0;j<trafficCars.length;j++){
-        if(i===j)continue;
-        const other=trafficCars[j],od=other.userData;
-        if(od.direction!==ai.direction||od.lane!==localLane||other.position.z>=vehicle.position.z)continue;
-        const gap=vehicle.position.z-other.position.z-4.2;
-        if(gap<frontGap){frontGap=gap;leader=od;}
-      }
+    for(let j=0;j<trafficCars.length;j++){
+      if(i===j)continue;
+      const other=trafficCars[j],od=other.userData;
+      if(od.direction!==ai.direction||od.lane!==localLane)continue;
+      const gap=ai.direction*(vehicle.position.z-other.position.z)-4.2;
+      if(gap>0&&gap<frontGap){frontGap=gap;leader=od;}
     }
     const accel=carFollowingAcceleration(ai.speed,ai.cruiseSpeed,frontGap,leader?ai.speed-leader.speed:0,{timeHeadway:ai.timeHeadway,minimumGap:ai.minimumGap});
     ai.speed=THREE.MathUtils.clamp(ai.speed+accel*dt,ai.direction===1?8:18,ai.cruiseSpeed);
@@ -199,21 +198,27 @@ function updateTraffic(dt,playerSpeed){
     for(const light of ai.brakeLights)light.material.emissiveIntensity=ai.brake?2.2:.08;
     const indicatorOn=ai.targetLane!==ai.lane&&Math.sin(clock.elapsedTime*10)>0;
     for(const light of ai.indicatorLights)light.material.emissiveIntensity=indicatorOn?2.5:.05;
-    ai.decisionTimer-=dt;
-    if(ai.direction===1&&ai.decisionTimer<=0){
-      ai.decisionTimer=1.1+Math.random()*1.4;
-      const candidates=[0,1].filter(lane=>lane!==ai.lane);
-      let bestLane=ai.lane,bestAdvantage=.28;
+    ai.laneChangeCooldown=Math.max(0,ai.laneChangeCooldown-dt);
+    ai.laneDecisionTimer=Math.max(0,ai.laneDecisionTimer-dt);
+    if(ai.laneChangeCooldown===0&&ai.laneDecisionTimer===0&&ai.targetLane===ai.lane){
+      ai.laneDecisionTimer=12+Math.random()*18;
+      const laneOptions=ai.direction===1?[0,1]:[2,3];
+      const candidates=laneOptions.filter(lane=>lane!==ai.lane);
+      let bestLane=ai.lane,bestAdvantage=.42;
       for(const candidate of candidates){
         const advantage=laneChangeAdvantage(vehicle,candidate,trafficCars,ai.direction);
         if(advantage>bestAdvantage){bestAdvantage=advantage;bestLane=candidate;}
       }
-      if(bestLane!==ai.lane)ai.targetLane=bestLane;
+      if(bestLane!==ai.lane){ai.targetLane=bestLane;ai.laneDecisionTimer=0;}
     }
     if(ai.targetLane!==ai.lane){
       const targetX=roadGroup.position.x+laneX[ai.targetLane];
       vehicle.position.x=THREE.MathUtils.damp(vehicle.position.x,targetX,2.1,dt);
-      if(Math.abs(vehicle.position.x-targetX)<.12)ai.lane=ai.targetLane;
+      if(Math.abs(vehicle.position.x-targetX)<.12){
+        ai.lane=ai.targetLane;
+        ai.laneChangeCooldown=nextLaneChangeDelay(Math.random());
+        ai.laneDecisionTimer=8+Math.random()*12;
+      }
     }else{
       const laneTarget=roadGroup.position.x+laneX[ai.lane];
       vehicle.position.x=THREE.MathUtils.damp(vehicle.position.x,laneTarget,3.2,dt);
@@ -226,6 +231,8 @@ function updateTraffic(dt,playerSpeed){
       ai.lane=lane;ai.targetLane=lane;
       ai.speed=ai.direction===1?19+Math.random()*10:19+Math.random()*10;
       ai.cruiseSpeed=ai.direction===1?23+Math.random()*9:21+Math.random()*9;
+      ai.laneChangeCooldown=nextLaneChangeDelay(Math.random());
+      ai.laneDecisionTimer=8+Math.random()*15;
       vehicle.position.x=roadGroup.position.x+laneX[lane];
       vehicle.position.z=-420-Math.random()*320;
       vehicle.rotation.y=ai.direction===1?0:Math.PI;
@@ -282,7 +289,7 @@ function startDrive(){
   car.position.set(-4.875,0,0);car.rotation.set(0,0,0);
   collisionCooldown=0;collisionKick=0;
   roadGroup.position.set(0,0,0);
-  trafficCars.forEach((vehicle,i)=>{const lane=i%4;vehicle.userData.lane=lane;vehicle.userData.targetLane=lane;vehicle.position.set([-4.875,-1.625,1.625,4.875][lane],0,-80-i*78);vehicle.rotation.y=vehicle.userData.direction===1?0:Math.PI;});
+  trafficCars.forEach((vehicle,i)=>{const lane=i%4;vehicle.userData.lane=lane;vehicle.userData.targetLane=lane;vehicle.userData.laneChangeCooldown=nextLaneChangeDelay(Math.random());vehicle.userData.laneDecisionTimer=1+Math.random()*12;vehicle.position.set([-4.875,-1.625,1.625,4.875][lane],0,-80-i*78);vehicle.rotation.y=vehicle.userData.direction===1?0:Math.PI;});
   camera.position.set(0,4.0,8.2);
   cameraTarget.set(0,1.05,-7.5);
   cameraInitialized = false;
@@ -319,7 +326,12 @@ function update(dt){
   const rearRight=sampleRoadSurface(distance-1.38,car.position.x+1.02);
   const surfaceGrip=Math.min(frontLeft.grip,frontRight.grip,rearLeft.grip,rearRight.grip);
   const roadBumps=[frontLeft.height,frontRight.height,rearLeft.height,rearRight.height];
-  const state=vehiclePhysics.step(dt,{throttle:accel,brake,steer:target,surfaceGrip,roadBumps});
+  const manualSteering=Math.abs(target)>.05;
+  const ownLanes=[-4.875,-1.625];
+  const relativeX=car.position.x-roadGroup.position.x;
+  const laneCenter=ownLanes.reduce((best,lane)=>Math.abs(relativeX-lane)<Math.abs(relativeX-best)?lane:best,ownLanes[0]);
+  const laneOffset=manualSteering?0:relativeX-laneCenter;
+  const state=vehiclePhysics.step(dt,{throttle:accel,brake,steer:target,surfaceGrip,roadBumps,headingError:manualSteering?0:car.rotation.y,laneOffset});
   speed=state.kmh;
   steering=state.steering;
   const move=state.speed*dt;
