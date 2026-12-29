@@ -6,17 +6,17 @@ const radians=degrees=>degrees*Math.PI/180;
 
 export class VehiclePhysics {
   constructor(){
-    this.mass=1550; this.wheelRadius=.34; this.wheelbase=2.7;
+    this.mass=1550; this.wheelRadius=.34; this.wheelbase=GAME_SETTINGS.steering.wheelbaseMeters;
     this.maxSpeed=GAME_SETTINGS.speed.topSpeedKmh/3.6;
     this.gears=[3.20,2.10,1.52,1.18,.92,.74]; this.finalDrive=3.42;
-    this.maxTorque=470; this.speed=0; this.steering=0; this.yawRate=0;
+    this.maxTorque=470; this.speed=0; this.steering=0; this.steeringAngle=0; this.yawRate=0;
     this.lateralSpeed=0; this.engineRPM=900; this.gear=0; this.shiftTimer=0;
     this.longitudinalAcceleration=0; this.lateralAcceleration=0;
     this.bodyPitch=0; this.bodyRoll=0; this.pitchVelocity=0; this.rollVelocity=0;
     this.wheelSpin=0; this.suspension=[0,0,0,0]; this.suspensionVelocity=[0,0,0,0]; this.slip=0;
   }
   reset(){
-    this.speed=0;this.steering=0;this.yawRate=0;this.lateralSpeed=0;
+    this.speed=0;this.steering=0;this.steeringAngle=0;this.yawRate=0;this.lateralSpeed=0;
     this.engineRPM=900;this.gear=0;this.shiftTimer=0;
     this.longitudinalAcceleration=0;this.lateralAcceleration=0;
     this.bodyPitch=0;this.bodyRoll=0;this.pitchVelocity=0;this.rollVelocity=0;
@@ -64,22 +64,35 @@ export class VehiclePhysics {
       : this.steering+clamp(targetSteer-this.steering,-steeringStep,steeringStep);
     this.steering=clamp(this.steering,-1,1);
 
-    const speedFactor=Math.min(kmh/GAME_SETTINGS.steering.sidewaysSpeedReferenceKmh,1);
-    const manualSteering=Math.abs(targetSteer)>.01;
-    const assist= !manualSteering && this.speed>2;
-    const laneRecovery=assist?clamp(-laneOffset*.85,-1.5,1.5):0;
-    const requestedLateral=this.steering*GAME_SETTINGS.steering.maximumSidewaysSpeedMps*speedFactor+laneRecovery;
+    // Bicycle steering: the front wheels turn first, then the whole car yaws
+    // around its wheelbase. The car follows a curved path instead of sliding sideways.
+    const manualSteering=Math.abs(this.steering)>.01;
+    const assist=!manualSteering&&this.speed>2;
+    this.steeringAngle=this.steering*radians(GAME_SETTINGS.steering.maximumFrontWheelAngleDegrees);
     const traction=clamp(grip*(handbrake?.62:1),.35,1.05);
-    const lateralLimit=Math.max(.1,Math.min(GAME_SETTINGS.steering.maximumSidewaysSpeedMps,this.speed*.35))*traction;
-    this.lateralSpeed=damp(this.lateralSpeed,clamp(requestedLateral,-lateralLimit,lateralLimit),handbrake?3.2:8.5,dt);
-    const movementAngle=Math.atan2(this.lateralSpeed,Math.max(this.speed,.1));
-    const maxNose=radians(GAME_SETTINGS.steering.maximumNoseAngleDegrees);
-    const desiredYaw=clamp(-movementAngle*1.25,-maxNose,maxNose)*Math.min(this.speed/5,1);
-    const headingAssist=assist?clamp(-headingError*1.5,-.22,.22):0;
-    const yawTarget=clamp(desiredYaw+headingAssist,-maxNose,maxNose);
-    this.yawRate=damp(this.yawRate,yawTarget,manualSteering?7:4.5,dt);
-    this.lateralAcceleration=clamp(this.speed*this.yawRate,-9.81*grip,9.81*grip);
-    this.slip=clamp(Math.abs(this.lateralSpeed)/Math.max(this.speed,2),0,1);
+    const requestedYaw=this.speed>0.1
+      ? -this.speed*Math.tan(this.steeringAngle)/this.wheelbase
+      : 0;
+    const gripYawLimit=GAME_SETTINGS.steering.maximumLateralAccelerationMps2*traction/Math.max(this.speed,2);
+    const steeringYaw=clamp(requestedYaw,-gripYawLimit,gripYawLimit);
+    // After releasing the buttons, gently point the nose back along the road
+    // and guide the car toward the centre of its current lane.
+    const laneAssist=assist
+      ? clamp(-headingError*GAME_SETTINGS.steering.laneAssistHeadingGain
+        -laneOffset*GAME_SETTINGS.steering.laneAssistOffsetGain,-.32,.32)
+      : 0;
+    const yawTarget=assist?laneAssist:steeringYaw;
+    this.yawRate=damp(this.yawRate,yawTarget,GAME_SETTINGS.steering.yawResponse,dt);
+    // Normal tyres quickly remove lateral slip. The handbrake loosens that grip
+    // so a deliberate drift can retain some sideways velocity.
+    const slipTarget=handbrake
+      ? -this.yawRate*this.wheelbase*.55
+      : -this.yawRate*this.wheelbase*.035;
+    this.lateralSpeed=damp(this.lateralSpeed,slipTarget,handbrake?1.15:traction*10,dt);
+    this.lateralAcceleration=clamp(this.speed*this.yawRate,
+      -GAME_SETTINGS.steering.maximumLateralAccelerationMps2*traction,
+      GAME_SETTINGS.steering.maximumLateralAccelerationMps2*traction);
+    this.slip=clamp(Math.abs(Math.atan2(this.lateralSpeed,Math.max(this.speed,.1))),0,radians(GAME_SETTINGS.steering.maximumNoseAngleDegrees));
 
     // Body-only pitch/roll targets; the rendering layer keeps wheels and collision root separate.
     const pitchTarget=clamp(this.longitudinalAcceleration*GAME_SETTINGS.body.pitchMultiplier,
@@ -100,7 +113,7 @@ export class VehiclePhysics {
     }
   }
   snapshot(){
-    return {speed:this.speed,kmh:this.speed*3.6,steering:this.steering,yawRate:this.yawRate,
+    return {speed:this.speed,kmh:this.speed*3.6,steering:this.steering,steeringAngle:this.steeringAngle,yawRate:this.yawRate,
       lateralSpeed:this.lateralSpeed,longitudinalAcceleration:this.longitudinalAcceleration,
       lateralAcceleration:this.lateralAcceleration,engineRPM:this.engineRPM,
       gear:this.speed<.5?0:this.gear+1,bodyPitch:radians(this.bodyPitch),bodyRoll:radians(this.bodyRoll),
