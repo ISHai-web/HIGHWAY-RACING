@@ -161,7 +161,8 @@ function addRoad() {
     }
   }
   const buildingMats=[0x263b4b,0x1d3040,0x314657,0x263342].map(c=>mat(c,.82,.12));
-  const windowMat=new THREE.MeshStandardMaterial({color:0x8aa8b7,emissive:0x4b829e,emissiveIntensity:.35,roughness:.42});\n  cityWindowMaterial=windowMat;
+  const windowMat=new THREE.MeshStandardMaterial({color:0x8aa8b7,emissive:0x4b829e,emissiveIntensity:.35,roughness:.42});
+  cityWindowMaterial=windowMat;
   const treeMat=mat(0x1d4937,.9,0), trunkMat=mat(0x584632,.95,0);
   for(let i=0;i<110;i++){
     const z=-i*19-15;
