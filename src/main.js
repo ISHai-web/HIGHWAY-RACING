@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { VehiclePhysics } from "./vehicle-physics.js";
 import { carFollowingAcceleration, laneChangeAdvantage, nextLaneChangeDelay } from "./traffic-ai.js";
 import { ROAD_FEATURES, sampleRoadSurface } from "./road-surface.js";
+import { GAME_SETTINGS } from "./game-settings.js";
 
 const canvas = document.querySelector("#world");
 const loading = document.querySelector("#loading");
@@ -15,19 +16,19 @@ const gearReadout = document.querySelector("#gear-value");
 const clock = new THREE.Clock();
 const vehiclePhysics = new VehiclePhysics();
 
-let renderer, scene, camera, car, wheels = [], frontWheels = [], wheelBaseY = [], roadGroup;
+let renderer, scene, camera, car, wheels = [], frontWheels = [], wheelBaseY = [], roadGroup, carBody;
 const trafficCars = [];
 let driving = false, paused = false, speed = 0, distance = 0;
 let steering = 0, steerInput = 0, throttle = false, braking = false;
 let cameraInitialized = false;
-let collisionCooldown = 0, collisionKick = 0;
+let collisionCooldown = 0, collisionKick = 0, score = 0, closeOvertakes = 0, previousOvertakeDistance = 0;\nlet engineAudio = null;
 const cameraOffset = new THREE.Vector3(0,3.9,8.2);
 const cameraAimOffset = new THREE.Vector3(0,1.05,-7.5);
 const cameraGoal = new THREE.Vector3();
 const cameraAimGoal = new THREE.Vector3();
 let cameraTarget = new THREE.Vector3();
 const keys = Object.create(null);
-const MAX_SPEED = 240;
+const MAX_SPEED = GAME_SETTINGS.speed.topSpeedKmh;
 const materials = {};
 
 function mat(color, roughness=.55, metalness=.12) {
@@ -48,20 +49,20 @@ function buildCar() {
   const dark = mat(0x101923,.22,.48);
   const glass = new THREE.MeshPhysicalMaterial({color:0x65cce4,metalness:.45,roughness:.12,transparent:true,opacity:.48});
   // Original coupe silhouette, inspired by modern Japanese sports cars.
-  const lower = box(group,[2.02,.43,4.35],[0,.67,0],blue);
-  const hood = box(group,[1.9,.22,1.25],[0,.91,-1.38],blue);
-  const rear = box(group,[1.92,.3,1.05],[0,.87,1.52],blue);
-  const cabin = box(group,[1.53,.68,1.92],[0,1.17,.03],dark);
-  const roof = box(group,[1.36,.12,1.15],[0,1.55,.05],blue);
-  const wind = box(group,[1.48,.48,.08],[0,1.22,-.91],glass,[.42,0,0]);
-  const backGlass = box(group,[1.45,.42,.08],[0,1.21,.94],glass,[-.42,0,0]);
+  const lower = box(body,[2.02,.43,4.35],[0,.67,0],blue);
+  const hood = box(body,[1.9,.22,1.25],[0,.91,-1.38],blue);
+  const rear = box(body,[1.92,.3,1.05],[0,.87,1.52],blue);
+  const cabin = box(body,[1.53,.68,1.92],[0,1.17,.03],dark);
+  const roof = box(body,[1.36,.12,1.15],[0,1.55,.05],blue);
+  const wind = box(body,[1.48,.48,.08],[0,1.22,-.91],glass,[.42,0,0]);
+  const backGlass = box(body,[1.45,.42,.08],[0,1.21,.94],glass,[-.42,0,0]);
   for (const x of [-.76,.76]) {
-    box(group,[.08,.44,1.55],[x,1.2,.02],blue);
-    box(group,[.12,.12,.12],[x*1.1,.96,-2.04],mat(0xb9efff,.18,.25));
-    box(group,[.12,.12,.12],[x*1.1,.92,2.12],mat(0xff293e,.22,.1));
+    box(body,[.08,.44,1.55],[x,1.2,.02],blue);
+    box(body,[.12,.12,.12],[x*1.1,.96,-2.04],mat(0xb9efff,.18,.25));
+    box(body,[.12,.12,.12],[x*1.1,.92,2.12],mat(0xff293e,.22,.1));
   }
-  box(group,[2.05,.09,.18],[0,1.02,2.16],mat(0x071018,.35,.3));
-  box(group,[1.65,.08,.28],[0,1.34,1.88],mat(0x080d14,.4,.3));
+  box(body,[2.05,.09,.18],[0,1.02,2.16],mat(0x071018,.35,.3));
+  box(body,[1.65,.08,.28],[0,1.34,1.88],mat(0x080d14,.4,.3));
   const tireMat = mat(0x090c10,.92,0);
   const rimMat = mat(0x9baab6,.25,.8);
   for (const x of [-1.02,1.02]) for (const z of [-1.38,1.38]) {
@@ -72,7 +73,7 @@ function buildCar() {
     rim.rotation.z=Math.PI/2;rim.position.set(x*1.005,.42,z);group.add(rim);
   }
   group.position.set(0,0,0);
-  group.traverse(object=>{if(object.isMesh){object.castShadow=true;object.receiveShadow=true;}});
+  body.traverse(object=>{if(object.isMesh){object.castShadow=true;object.receiveShadow=true;}});
   return group;
 }
 function addRoad() {
@@ -196,12 +197,12 @@ function updateTraffic(dt,playerSpeed){
     ai.speed=THREE.MathUtils.clamp(ai.speed+accel*dt,ai.direction===1?8:18,ai.cruiseSpeed);
     ai.brake=accel<-1.2?1:0;
     for(const light of ai.brakeLights)light.material.emissiveIntensity=ai.brake?2.2:.08;
-    const indicatorOn=ai.targetLane!==ai.lane&&Math.sin(clock.elapsedTime*10)>0;
+    const indicatorOn=ai.targetLane!==ai.lane&&ai.laneChangePhase===1&&Math.sin(clock.elapsedTime*10)>0;
     for(const light of ai.indicatorLights)light.material.emissiveIntensity=indicatorOn?2.5:.05;
     ai.laneChangeCooldown=Math.max(0,ai.laneChangeCooldown-dt);
     ai.laneDecisionTimer=Math.max(0,ai.laneDecisionTimer-dt);
     if(ai.laneChangeCooldown===0&&ai.laneDecisionTimer===0&&ai.targetLane===ai.lane){
-      ai.laneDecisionTimer=12+Math.random()*18;
+      ai.laneDecisionTimer=GAME_SETTINGS.traffic.laneCheckIntervalSeconds;
       const laneOptions=ai.direction===1?[0,1]:[2,3];
       const candidates=laneOptions.filter(lane=>lane!==ai.lane);
       let bestLane=ai.lane,bestAdvantage=.42;
@@ -209,7 +210,7 @@ function updateTraffic(dt,playerSpeed){
         const advantage=laneChangeAdvantage(vehicle,candidate,trafficCars,ai.direction);
         if(advantage>bestAdvantage){bestAdvantage=advantage;bestLane=candidate;}
       }
-      if(bestLane!==ai.lane){ai.targetLane=bestLane;ai.laneDecisionTimer=0;}
+      if(bestLane!==ai.lane){ai.targetLane=bestLane;ai.laneChangePhase=1;ai.laneChangeProgress=0;ai.laneDecisionTimer=0;}
     }
     if(ai.targetLane!==ai.lane){
       const targetX=roadGroup.position.x+laneX[ai.targetLane];
@@ -232,7 +233,7 @@ function updateTraffic(dt,playerSpeed){
       ai.speed=ai.direction===1?19+Math.random()*10:19+Math.random()*10;
       ai.cruiseSpeed=ai.direction===1?23+Math.random()*9:21+Math.random()*9;
       ai.laneChangeCooldown=nextLaneChangeDelay(Math.random());
-      ai.laneDecisionTimer=8+Math.random()*15;
+      ai.laneDecisionTimer=GAME_SETTINGS.traffic.laneCheckIntervalSeconds;ai.laneChangePhase=0;ai.laneChangeProgress=0;
       vehicle.position.x=roadGroup.position.x+laneX[lane];
       vehicle.position.z=-420-Math.random()*320;
       vehicle.rotation.y=ai.direction===1?0:Math.PI;
@@ -279,14 +280,14 @@ function resize(){
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
 }
 function startDrive(){
-  driving=true;paused=false;speed=0;distance=0;steering=0;vehiclePhysics.reset();
+  driving=true;paused=false;speed=0;distance=0;steering=0;score=0;closeOvertakes=0;vehiclePhysics.reset();
   // Enter immersive browser fullscreen from this user tap when supported.
   if(!document.fullscreenElement && document.documentElement.requestFullscreen){
     document.documentElement.requestFullscreen({navigationUI:"hide"}).then(()=>{
       if(screen.orientation?.lock) screen.orientation.lock("landscape").catch(()=>{});
     }).catch(()=>{});
   }
-  car.position.set(-4.875,0,0);car.rotation.set(0,0,0);
+  car.position.set(-4.875,0,0);car.rotation.set(0,0,0);if(carBody)carBody.rotation.set(0,0,0);
   collisionCooldown=0;collisionKick=0;
   roadGroup.position.set(0,0,0);
   trafficCars.forEach((vehicle,i)=>{const lane=i%4;vehicle.userData.lane=lane;vehicle.userData.targetLane=lane;vehicle.userData.laneChangeCooldown=nextLaneChangeDelay(Math.random());vehicle.userData.laneDecisionTimer=1+Math.random()*12;vehicle.position.set([-4.875,-1.625,1.625,4.875][lane],0,-80-i*78);vehicle.rotation.y=vehicle.userData.direction===1?0:Math.PI;});
@@ -339,7 +340,7 @@ function update(dt){
   car.rotation.y+=state.yawRate*dt;
   const lateralMove=state.lateralSpeed*dt;
   const worldShiftX=Math.sin(heading)*move-Math.cos(heading)*lateralMove;
-  distance+=move;
+  distance+=move;\n  score+=move*.1;
   roadGroup.position.x+=worldShiftX;
   roadGroup.position.z=distance%2200;
   updateTraffic(dt,state.speed);
@@ -366,7 +367,7 @@ function update(dt){
   car.rotation.x=state.bodyPitch;
   car.rotation.z=state.bodyRoll+collisionKick;
   collisionKick=THREE.MathUtils.damp(collisionKick,0,7,dt);
-  car.position.y=.01+(state.suspension[0]+state.suspension[1]+state.suspension[2]+state.suspension[3])*.25;
+  carBody.position.y=.01+(state.suspension[0]+state.suspension[1]+state.suspension[2]+state.suspension[3])*.25;
   const wheelSuspensionOrder=[0,2,1,3];
   wheels.forEach((w,i)=>{
     w.position.y=wheelBaseY[i]+state.suspension[wheelSuspensionOrder[i]];
@@ -374,7 +375,7 @@ function update(dt){
   });
   const roadWheelAngle=-state.steering*(.48/(1+state.speed/38)+.018);
   frontWheels.forEach(w=>{w.rotation.y=roadWheelAngle;});
-  camera.fov=THREE.MathUtils.damp(camera.fov,56+Math.min(7,speed/55*7)+state.slip*1.5,2.4,dt);
+  camera.fov=THREE.MathUtils.damp(camera.fov,GAME_SETTINGS.camera.minimumFovDegrees+(GAME_SETTINGS.camera.maximumFovDegrees-GAME_SETTINGS.camera.minimumFovDegrees)*Math.min(speed/MAX_SPEED,1),2.4,dt);
   camera.updateProjectionMatrix();
   cameraOffset.z=8.2+Math.min(1.15,speed/55);
   cameraOffset.y=3.9+Math.min(.32,speed/95);
@@ -387,10 +388,10 @@ function update(dt){
     cameraTarget.lerp(cameraAimGoal,1-Math.exp(-8.0*dt));
   }
   camera.lookAt(cameraTarget);
-  speedReadout.textContent=String(Math.round(speed));
+  speedReadout.textContent=String(Math.round(speed));\n  const scoreNode=document.querySelector("#score-value");if(scoreNode)scoreNode.textContent=String(Math.floor(score));
   gearReadout.textContent=state.gear===0?"N":String(state.gear);
   const km=Math.floor(distance/1000);
-  document.querySelector("#distance-value").textContent=km+"."+Math.floor((distance%1000)/100)+" KM";
+  document.querySelector("#distance-value").textContent=km+"."+Math.floor((distance%1000)/100)+" KM";\n  score+=0;
 }
 function animate(){
   requestAnimationFrame(animate);
@@ -430,7 +431,7 @@ try{
   console.error("3D initialization failed:",error);
   label.textContent="3D GRAPHICS UNAVAILABLE — PLEASE RELOAD";
 }
-document.querySelector("#play-button").addEventListener("click",startDrive);
+document.querySelector("#play-button").addEventListener("click",()=>{startEngineAudio();startDrive();});\nfunction startEngineAudio(){\n  if(engineAudio)return;\n  try{const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;const ctx=new Ctx(),osc=ctx.createOscillator(),gain=ctx.createGain();osc.type="sawtooth";osc.frequency.value=75;gain.gain.value=.0001;osc.connect(gain);gain.connect(ctx.destination);osc.start();engineAudio={ctx,osc,gain};}catch(e){console.warn("Engine audio unavailable",e);}\n}\nfunction updateEngineAudio(){if(!engineAudio)return;const {ctx,osc,gain}=engineAudio;if(ctx.state==="suspended")ctx.resume().catch(()=>{});osc.frequency.setTargetAtTime(65+speed*1.5,ctx.currentTime,.08);gain.gain.setTargetAtTime(driving&&!paused&&throttle?.035:.0001,ctx.currentTime,.12);}\n
 document.querySelectorAll("[data-panel]").forEach(button=>button.addEventListener("click",()=>showNotice(button.dataset.panel.toUpperCase(),button.dataset.panel==="garage"?"The 3D garage and vehicle selection are planned for a later milestone.":"Graphics, sound and detailed settings will arrive in later milestones.")));
 function showNotice(title,copy){
   document.querySelector("#notice-title").textContent=title;
@@ -441,8 +442,8 @@ document.querySelector("#close-notice").addEventListener("click",()=>document.qu
 document.querySelector("#notice").addEventListener("click",e=>{if(e.target.id==="notice")e.currentTarget.classList.add("hidden")});
 bindHold("steer-left",()=>steerInput=-1,()=>steerInput=0);
 bindHold("steer-right",()=>steerInput=1,()=>steerInput=0);
-bindHold("accelerator",()=>throttle=true,()=>throttle=false);
-bindHold("brake",()=>braking=true,()=>braking=false);
+bindHold("accelerator",()=>{throttle=true;startEngineAudio();},()=>throttle=false);
+bindHold("brake",()=>{braking=true;},()=>braking=false);
 document.querySelector("#pause-button").addEventListener("click",()=>setPaused(true));
 document.querySelector("#resume-button").addEventListener("click",()=>setPaused(false));
 document.querySelector("#restart-button").addEventListener("click",startDrive);
