@@ -106,30 +106,67 @@ function addRoad() {
     const centre=new THREE.Mesh(new THREE.BoxGeometry(.10,.02,2200),yellow);
     centre.position.set(x,.006,-1000);roadGroup.add(centre);
   }
-  for(const x of [-6.25,6.25]){
-    const edge=new THREE.Mesh(new THREE.BoxGeometry(.12,.02,2200),yellow);
-    edge.position.set(x,.005,-1000);roadGroup.add(edge);
-    const barrier=box(roadGroup,[.18,.62,2200],[x,.28,-1000],rail);
-    for(let z=0;z>-2100;z-=24) box(roadGroup,[.22,.24,.22],[x,.02,z],rail);
+  // Raised curbs and proper sidewalks make the road read as a real urban highway.
+  const sidewalk=mat(0x777f83,.92,0),curb=mat(0xb8b8ad,.85,0);
+  for(const side of [-1,1]){
+    const edgeX=side*6.48;
+    const edge=new THREE.Mesh(new THREE.BoxGeometry(.12,.025,2200),yellow);
+    edge.position.set(edgeX,.012,-1000);roadGroup.add(edge);
+    box(roadGroup,[.22,.18,2200],[side*6.62,.04,-1000],curb);
+    const footpath=new THREE.Mesh(new THREE.PlaneGeometry(2.25,2200),sidewalk);
+    footpath.rotation.x=-Math.PI/2;footpath.position.set(side*7.82,-.035,-1000);footpath.receiveShadow=true;roadGroup.add(footpath);
+    // Repeated street lamps add scale and depth along the route.
+    for(let z=-18;z>-2100;z-=72){
+      box(roadGroup,[.13,5.1,.13],[side*8.9,2.5,z],rail);
+      box(roadGroup,[1.05,.12,.13],[side*8.42,5.0,z],rail);
+      const lamp=new THREE.Mesh(new THREE.BoxGeometry(.42,.12,.32),new THREE.MeshStandardMaterial({color:0xfff0c2,emissive:0xffd88a,emissiveIntensity:.45}));
+      lamp.position.set(side*8.0,4.92,z);roadGroup.add(lamp);
+    }
   }
   const buildingMats=[0x263b4b,0x1d3040,0x314657,0x263342].map(c=>mat(c,.82,.12));
   const treeMat=mat(0x1d4937,.9,0), trunkMat=mat(0x584632,.95,0);
   for(let i=0;i<110;i++){
     const z=-i*19-15;
     for(const side of [-1,1]){
-      const x=side*(11+Math.random()*16);
-      if(i%3===0){
+      const x=side*(10+Math.random()*9);
+      if(i%2===0){
         const h=8+Math.random()*24,w=5+Math.random()*7;
         const building=box(roadGroup,[w,h,8+Math.random()*8],[x,h/2-.1,z],buildingMats[i%4]);
-        if(i%6===0){
-          const windows=new THREE.Mesh(new THREE.BoxGeometry(w*.72,h*.55,.035),new THREE.MeshBasicMaterial({color:0x284f68}));
-          windows.position.set(x,h*.52,z+4.02);roadGroup.add(windows);
+        const windows=new THREE.Mesh(new THREE.BoxGeometry(w*.76,h*.62,.04),new THREE.MeshBasicMaterial({color:0x31566b}));
+        windows.position.set(x,h*.53,z+4.02);roadGroup.add(windows);
+        if(i%4===0){
+          const shopSign=box(roadGroup,[w*.7,.48,.12],[x,2.0,z+4.12],mat(i%8===0?0x1c9caa:0xc27b35,.48,.18));
+          shopSign.position.y=2.0;
+          for(let wx=-1;wx<=1;wx++)box(roadGroup,[.55,1.05,.06],[x+wx*w*.22,.85,z+4.1],mat(0x183746,.25,.25));
         }
       } else {
         const trunk=box(roadGroup,[.28,1.7,.28],[x,.75,z],trunkMat);
         const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.35,1),treeMat);
         crown.position.set(x,2.5,z);roadGroup.add(crown);
       }
+    }
+  }
+  // Streetlights, reflective posts and readable roadside signs give the road
+  // a stronger real-world scale and stop the scene feeling like an empty test strip.
+  const poleMat=mat(0x53616a,.48,.62), signMat=mat(0x164b58,.55,.28);
+  const lampMat=new THREE.MeshStandardMaterial({color:0xffe5a5,emissive:0xffc96b,emissiveIntensity:1.15});
+  const reflectorMat=new THREE.MeshBasicMaterial({color:0xe8f4fa});
+  for(let i=0;i<38;i++){
+    const z=-i*56-24, side=i%2===0?-1:1, x=side*7.8;
+    box(roadGroup,[.13,5.8,.13],[x,2.9,z],poleMat);
+    box(roadGroup,[1.05,.12,.13],[x-side*.48,5.72,z],poleMat);
+    const lamp=new THREE.Mesh(new THREE.BoxGeometry(.34,.1,.28),lampMat);
+    lamp.position.set(x-side*.88,5.64,z);roadGroup.add(lamp);
+    for(const offset of [-1.2,1.2]){
+      const post=box(roadGroup,[.12,.72,.12],[side*6.9,.36,z+offset],poleMat);
+      post.add(new THREE.Mesh(new THREE.BoxGeometry(.05,.28,.05),reflectorMat));
+    }
+    if(i%4===0){
+      const signX=side*8.9;
+      box(roadGroup,[.12,2.4,.12],[signX,1.2,z-8],poleMat);
+      const sign=box(roadGroup,[1.9,1.05,.12],[signX-side*.35,2.45,z-8],signMat);
+      box(roadGroup,[1.25,.08,.03],[signX-side*.35,2.55,z-7.92],reflectorMat);
+      box(roadGroup,[.08,.48,.03],[signX-side*.35,2.25,z-7.92],reflectorMat);
     }
   }
   // Distant mountain silhouettes.
@@ -139,6 +176,16 @@ function addRoad() {
     hill.position.set((i%2?1:-1)*(35+Math.random()*55),5,-i*85-40);
     roadGroup.add(hill);
   }
+  // Keep one full extra environment segment ahead so the road never runs out
+  // after the player has driven the first 2.2 km. The duplicated scenery is
+  // offset by exactly one loop and lines up when the world segment wraps.
+  const nextSegment=new THREE.Group();
+  for(const child of [...roadGroup.children]){
+    const copy=child.clone(true);
+    copy.position.z-=2200;
+    nextSegment.add(copy);
+  }
+  roadGroup.add(nextSegment);
 }
 function addTraffic() {
   const colors=[0xb8c5ce,0x9d3541,0x263f70,0x8c927d,0xd3a34a,0x344b4c,0xc6c2b8];
@@ -184,9 +231,9 @@ function addTraffic() {
 }
 function updateTraffic(dt,playerSpeed){
   const laneX=[-4.875,-1.625,1.625,4.875];
-  const playerLane=laneX.reduce((best,x,i)=>Math.abs((car.position.x-roadGroup.position.x)-x)<Math.abs((car.position.x-roadGroup.position.x)-laneX[best])?i:best,0);
-  const playerTraffic={position:{z:0},userData:{lane:playerLane,targetLane:playerLane,direction:1,speed:playerSpeed,cruiseSpeed:playerSpeed,timeHeadway:1.6,minimumGap:2}};
-  const allTraffic=[...trafficCars,playerTraffic];
+  // Traffic is simulated in fixed road-world lane coordinates. Player steering,
+  // camera movement and headlight flashes never push or pull AI vehicles sideways.
+  const allTraffic=trafficCars;
   for(let i=0;i<trafficCars.length;i++){
     const vehicle=trafficCars[i],ai=vehicle.userData;
     const localLane=ai.lane;
@@ -207,9 +254,9 @@ function updateTraffic(dt,playerSpeed){
     ai.laneChangeCooldown=Math.max(0,ai.laneChangeCooldown-dt);
     ai.laneDecisionTimer=Math.max(0,ai.laneDecisionTimer-dt);
     if(ai.laneChangeCooldown===0&&ai.laneDecisionTimer===0&&ai.targetLane===ai.lane){
-      ai.laneDecisionTimer=GAME_SETTINGS.traffic.laneCheckIntervalSeconds;
+      ai.laneDecisionTimer=nextLaneChangeDelay(Math.random());
       const laneOptions=ai.direction===1?[0,1]:[2,3];
-      const candidates=laneOptions.filter(lane=>lane!==ai.lane && !(ai.direction===1&&lane===playerLane&&ai.lane!==playerLane));
+      const candidates=laneOptions.filter(lane=>lane!==ai.lane);
       let bestLane=ai.lane,bestAdvantage=GAME_SETTINGS.traffic.mobilMinimumAdvantageMps2;
       for(const candidate of candidates){
         const advantage=laneChangeAdvantage(vehicle,candidate,allTraffic,ai.direction);
@@ -224,12 +271,12 @@ function updateTraffic(dt,playerSpeed){
       }else if(ai.laneChangePhase===2){
         ai.laneChangeProgress+=dt;
         const t=THREE.MathUtils.clamp(ai.laneChangeProgress/GAME_SETTINGS.traffic.laneChangeDurationSeconds,0,1);
-        const fromX=roadGroup.position.x+laneX[ai.lane],toX=roadGroup.position.x+laneX[ai.targetLane];
+        const fromX=laneX[ai.lane],toX=laneX[ai.targetLane];
         vehicle.position.x=THREE.MathUtils.lerp(fromX,toX,t*t*(3-2*t));
-        if(t>=1){ai.lane=ai.targetLane;ai.laneChangePhase=0;ai.laneChangeCooldown=GAME_SETTINGS.traffic.laneChangeCooldownSeconds;ai.laneDecisionTimer=GAME_SETTINGS.traffic.laneCheckIntervalSeconds;}
+        if(t>=1){ai.lane=ai.targetLane;ai.laneChangePhase=0;ai.laneChangeCooldown=nextLaneChangeDelay(Math.random());ai.laneDecisionTimer=nextLaneChangeDelay(Math.random());}
       }
     }else{
-      const laneTarget=roadGroup.position.x+laneX[ai.lane];
+      const laneTarget=laneX[ai.lane];
       vehicle.position.x=THREE.MathUtils.damp(vehicle.position.x,laneTarget,3.2,dt);
     }
     const relativeSpeed=ai.direction===1?playerSpeed-ai.speed:playerSpeed+ai.speed;
@@ -245,9 +292,9 @@ function updateTraffic(dt,playerSpeed){
       ai.lane=lane;ai.targetLane=lane;
       ai.speed=(GAME_SETTINGS.traffic.desiredSpeedMinimumKmh+Math.random()*(GAME_SETTINGS.traffic.desiredSpeedMaximumKmh-GAME_SETTINGS.traffic.desiredSpeedMinimumKmh))/3.6;
       ai.cruiseSpeed=(GAME_SETTINGS.traffic.desiredSpeedMinimumKmh+Math.random()*(GAME_SETTINGS.traffic.desiredSpeedMaximumKmh-GAME_SETTINGS.traffic.desiredSpeedMinimumKmh))/3.6;
-      ai.laneChangeCooldown=GAME_SETTINGS.traffic.laneChangeCooldownSeconds;
-      ai.laneDecisionTimer=GAME_SETTINGS.traffic.laneCheckIntervalSeconds;ai.laneChangePhase=0;ai.laneChangeProgress=0;
-      vehicle.position.x=roadGroup.position.x+laneX[lane];
+      ai.laneChangeCooldown=nextLaneChangeDelay(Math.random());
+      ai.laneDecisionTimer=nextLaneChangeDelay(Math.random());ai.laneChangePhase=0;ai.laneChangeProgress=0;
+      vehicle.position.x=laneX[lane];
       vehicle.position.z=-200-Math.random()*100;ai.passed=false;
       vehicle.rotation.y=ai.direction===1?0:Math.PI;
     }
@@ -303,7 +350,7 @@ function startDrive(){
   car.position.set(-4.875,0,0);car.rotation.set(0,0,0);if(carBody){carBody.rotation.set(0,0,0);carBody.position.set(0,0,0);}
   collisionCooldown=0;collisionKick=0;
   roadGroup.position.set(0,0,0);
-  trafficCars.forEach((vehicle,i)=>{const lane=i%4;vehicle.userData.lane=lane;vehicle.userData.targetLane=lane;vehicle.userData.laneChangeCooldown=GAME_SETTINGS.traffic.laneChangeCooldownSeconds;vehicle.userData.laneDecisionTimer=GAME_SETTINGS.traffic.laneCheckIntervalSeconds;vehicle.userData.laneChangePhase=0;vehicle.userData.laneChangeProgress=0;vehicle.userData.passed=false;vehicle.position.set([-4.875,-1.625,1.625,4.875][lane],0,-200-Math.floor(i/4)*45);vehicle.rotation.y=vehicle.userData.direction===1?0:Math.PI;});
+  trafficCars.forEach((vehicle,i)=>{const lane=i%4;vehicle.userData.lane=lane;vehicle.userData.targetLane=lane;vehicle.userData.laneChangeCooldown=nextLaneChangeDelay(Math.random());vehicle.userData.laneDecisionTimer=nextLaneChangeDelay(Math.random());vehicle.userData.laneChangePhase=0;vehicle.userData.laneChangeProgress=0;vehicle.userData.passed=false;vehicle.position.set([-4.875,-1.625,1.625,4.875][lane],0,-200-Math.floor(i/4)*45);vehicle.rotation.y=vehicle.userData.direction===1?0:Math.PI;});
   camera.position.set(0,4.0,8.2);
   cameraTarget.set(0,1.05,-7.5);
   cameraInitialized = false;
@@ -333,7 +380,8 @@ function update(dt){
   const brake=braking||keys.ArrowDown||keys.KeyS;
   const left=keys.ArrowLeft||keys.KeyA;
   const right=keys.ArrowRight||keys.KeyD;
-  const target=(left?-1:0)+(right?1:0)+steerInput;
+  const keyboardSteer=(left?-1:0)+(right?1:0);
+  const target=THREE.MathUtils.clamp(keyboardSteer+steerInput,-1,1);
   const frontLeft=sampleRoadSurface(distance+1.38,car.position.x-1.02);
   const frontRight=sampleRoadSurface(distance+1.38,car.position.x+1.02);
   const rearLeft=sampleRoadSurface(distance-1.38,car.position.x-1.02);
@@ -342,9 +390,8 @@ function update(dt){
   const roadBumps=[frontLeft.height,frontRight.height,rearLeft.height,rearRight.height];
   const manualSteering=Math.abs(target)>.05;
   const ownLanes=[-4.875,-1.625];
-  const relativeX=car.position.x-roadGroup.position.x;
-  const laneCenter=ownLanes.reduce((best,lane)=>Math.abs(relativeX-lane)<Math.abs(relativeX-best)?lane:best,ownLanes[0]);
-  const laneOffset=manualSteering?0:relativeX-laneCenter;
+  const laneCenter=ownLanes.reduce((best,lane)=>Math.abs(car.position.x-lane)<Math.abs(car.position.x-best)?lane:best,ownLanes[0]);
+  const laneOffset=manualSteering?0:car.position.x-laneCenter;
   const state=vehiclePhysics.step(dt,{throttle:accel,brake,steer:target,surfaceGrip,roadBumps,headingError:manualSteering?0:car.rotation.y,laneOffset});
   playerBrakeLights.forEach(light=>light.material.emissiveIntensity=brake?2.6:.05);
   speed=state.kmh;
@@ -357,14 +404,15 @@ function update(dt){
   car.rotation.y+=state.yawRate*dt;
   const travelHeading=(previousHeading+car.rotation.y)*.5;
   const lateralMove=state.lateralSpeed*dt;
-  const worldShiftX=Math.sin(travelHeading)*move-Math.cos(travelHeading)*lateralMove;
+  // Move the actual car across the fixed road. Previously the road and traffic
+  // were shifted together, which made steering look like the world was sliding.
+  // Three.js forward is -Z, so negative yaw (right steer) moves toward +X.
+  const worldShiftX=-Math.sin(travelHeading)*move-Math.cos(travelHeading)*lateralMove;
   distance+=move;
   score+=move*.1;
   const roadHalfWidth=GAME_SETTINGS.steering.roadHalfWidthMeters-GAME_SETTINGS.steering.roadEdgeMarginMeters;
-  const proposedRoadX=roadGroup.position.x+worldShiftX;
-  const proposedPlayerOffset=car.position.x-proposedRoadX;
-  const constrainedOffset=THREE.MathUtils.clamp(proposedPlayerOffset,-roadHalfWidth,roadHalfWidth);
-  roadGroup.position.x=car.position.x-constrainedOffset;
+  car.position.x=THREE.MathUtils.clamp(car.position.x+worldShiftX,-roadHalfWidth,roadHalfWidth);
+  roadGroup.position.x=0;
   roadGroup.position.z=distance%2200;
   updateTraffic(dt,state.speed);
   // Predictive overlap check: apply one impact, then a short cooldown to avoid repeated damage.
@@ -396,7 +444,7 @@ function update(dt){
     w.position.y=wheelBaseY[i]+state.suspension[wheelSuspensionOrder[i]];
     w.rotation.x-=state.speed*dt/.4;
   });
-  const roadWheelAngle=-state.steering*(Math.PI/180)*GAME_SETTINGS.steering.maximumFrontWheelAngleDegrees;
+  const roadWheelAngle=-state.steeringAngle;
   frontWheels.forEach(w=>{w.rotation.y=roadWheelAngle;});
   camera.fov=THREE.MathUtils.damp(camera.fov,GAME_SETTINGS.camera.minimumFovDegrees+(GAME_SETTINGS.camera.maximumFovDegrees-GAME_SETTINGS.camera.minimumFovDegrees)*Math.min(speed/MAX_SPEED,1),2.4,dt);
   camera.updateProjectionMatrix();
