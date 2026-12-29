@@ -195,7 +195,8 @@ function update(dt){
   const right=keys.ArrowRight||keys.KeyD;
   const target=(left?-1:0)+(right?1:0)+steerInput;
   steering=THREE.MathUtils.damp(steering,THREE.MathUtils.clamp(target,-1,1),7,dt);
-  // Speed is displayed in km/h; convert to metres per second for world movement.\n  const move=(speed/3.6)*dt;
+  // Convert displayed km/h to metres per second for accurate world movement.
+  const move=(speed/3.6)*dt;
   car.position.z-=move;
   distance+=move;
   car.position.x=THREE.MathUtils.clamp(car.position.x+steering*(.9+speed/150)*dt,-4.65,4.65);
@@ -213,7 +214,7 @@ function update(dt){
 function animate(){
   requestAnimationFrame(animate);
   const dt=Math.min(clock.getDelta(),.05);
-  update(dt);
+  try { update(dt); } catch(error) { console.error('Driving update failed:',error); }
   if(!driving){
     const t=clock.elapsedTime;
     camera.position.x=8+Math.sin(t*.12)*.45;
