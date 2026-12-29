@@ -37,6 +37,6 @@ test("reset returns the vehicle to a stationary neutral state",()=>{
   const state=car.snapshot();
   assert.equal(state.speed,0);
   assert.equal(state.yawRate,0);
-  assert.equal(state.gear,-1);
+  assert.equal(state.gear,0);
   assert.ok(state.suspension.every(v=>v===0));
 });
