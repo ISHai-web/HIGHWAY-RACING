@@ -574,7 +574,7 @@ document.querySelectorAll("[data-panel]").forEach(button=>button.addEventListene
 }));
 function saveGarage(){try{localStorage.setItem("hr-garage-v1",JSON.stringify({wallet:garageWallet,owned:garageOwned,selected:garageSelected,color:garageColor}));}catch(_){}}
 function applyPlayerGarageCar(){
-  const paint=materials["557998:0.25:0.72"];
+  const paint=materials["556974:0.25:0.72"];
   if(paint)paint.color.set(garageColor);
   const spec=GARAGE_CARS[garageSelected]||GARAGE_CARS[0];
   if(car)car.scale.set(spec.width/1.95,1,spec.length/4.35);
