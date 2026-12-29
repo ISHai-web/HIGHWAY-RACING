@@ -12,6 +12,16 @@ try {
   await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle", timeout: 60000 });
   await page.waitForSelector("#play-button", { state: "visible" });
   await page.waitForTimeout(1200);
+  await page.locator("[data-panel=garage]").click();
+  await page.waitForSelector("#garage-screen:not(.hidden)", { timeout: 10000 });
+  const firstCar = await page.locator("#garage-car-name").textContent();
+  if (!firstCar.includes("TOYOTA SUPRA")) throw new Error("Garage did not open on the starter car");
+  await page.locator("#garage-next").click();
+  const secondCar = await page.locator("#garage-car-name").textContent();
+  if (!secondCar.includes("BMW M4")) throw new Error("Garage vehicle browsing did not work");
+  await page.locator("#garage-action").click();
+  if (!(await page.locator("#garage-car-owned").textContent()).includes("CURRENT CAR")) throw new Error("Garage purchase/selection did not work");
+  await page.locator("#garage-close").click();
   await page.locator("#play-button").click();
   await page.waitForSelector("#drive-hud:not(.hidden)", { timeout: 10000 });
   const canvas = page.locator("#world");
