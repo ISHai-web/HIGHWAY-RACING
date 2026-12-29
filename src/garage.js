@@ -1,3 +1,5 @@
+import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/loaders/GLTFLoader.js";
+
 const CARS = [
   {name:"TOYOTA SUPRA", subtitle:"JAPANESE STREET ICON", price:0, color:"#087fae", width:1.95, length:4.25, height:.95, roof:1.0, style:0},
   {name:"BMW M4 COMPETITION", subtitle:"PRECISION COUPE", price:35000, color:"#b7c5d1", width:2.02, length:4.45, height:1.02, roof:1.08, style:1},
@@ -77,6 +79,45 @@ export function createGarageShowroom(THREE, initialIndex=0, initialColor=null) {
     addBox(root,[1.2,.12,.7],[x,5.65,-9.9],warmMat);
   }
   const carLights = [];
+  // CC0 exterior models are shared by vehicle class; procedural geometry remains
+  // available immediately and is replaced when the textured GLB finishes loading.
+  const modelUrls = {
+    sports: "https://mint.gg/free-3d-models/download/white-sports-car.glb",
+    blue: "https://mint.gg/free-3d-models/download/blue-sports-car.glb",
+    black: "https://mint.gg/free-3d-models/download/black-sports-car.glb",
+    muscle: "https://mint.gg/free-3d-models/download/modern-muscle-car.glb"
+  };
+  const modelByCar = ["blue","sports","black","sports","sports","blue","black","blue","sports","muscle"];
+  const loadedModels = new Map();
+  const pendingModels = new Set();
+  const gltfLoader = new GLTFLoader();
+  function loadDisplayModel(key) {
+    if(loadedModels.has(key)) return Promise.resolve(loadedModels.get(key));
+    if(pendingModels.has(key)) return pendingModels.get(key);
+    const task=new Promise((resolve,reject)=>{
+      gltfLoader.load(modelUrls[key],gltf=>{
+        const source=gltf.scene;
+        source.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;}});
+        loadedModels.set(key,source);resolve(source);
+      },undefined,reject);
+    }).catch(error=>{console.warn("CC0 car model unavailable; using procedural showroom car:",key,error);return null;})
+      .finally(()=>pendingModels.delete(key));
+    pendingModels.add(key);return task;
+  }
+  function fitImportedCar(source,spec) {
+    const model=source.clone(true);
+    const bounds=new THREE.Box3().setFromObject(model);
+    const size=bounds.getSize(new THREE.Vector3());
+    const center=bounds.getCenter(new THREE.Vector3());
+    model.position.sub(center);
+    const scale=spec.length/Math.max(size.x,size.z);
+    model.scale.setScalar(scale);
+    const fitted=new THREE.Group();fitted.add(model);
+    const fittedBounds=new THREE.Box3().setFromObject(fitted);
+    fitted.position.y=-fittedBounds.min.y+.04;
+    fitted.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;}});
+    return fitted;
+  }
   const buildDisplayCar = (index, paint) => {
     const spec=CARS[index]||CARS[0], car=new THREE.Group();
     const bodyMat=material(new THREE.Color(paint||spec.color),.24,.72);
@@ -139,9 +180,17 @@ export function createGarageShowroom(THREE, initialIndex=0, initialColor=null) {
     currentIndex=(index+CARS.length)%CARS.length;
     if(currentCar) root.remove(currentCar);
     currentColor=color||CARS[currentIndex].color;
+    const selectedIndex=currentIndex, selectedColor=currentColor;
     currentCar=buildDisplayCar(currentIndex,currentColor);
     currentCar.position.set(0,.14,0);
     root.add(currentCar);
+    const modelKey=modelByCar[currentIndex];
+    loadDisplayModel(modelKey).then(source=>{
+      if(!source||currentIndex!==selectedIndex||currentColor!==selectedColor)return;
+      const imported=fitImportedCar(source,CARS[selectedIndex]);
+      if(currentCar)root.remove(currentCar);
+      currentCar=imported;currentCar.position.set(0,.14,0);root.add(currentCar);
+    });
   };
   select(initialIndex,currentColor);
   const keyLight=new THREE.SpotLight(0xe8f8ff,190,38,Math.PI/3,.55,1.2);
