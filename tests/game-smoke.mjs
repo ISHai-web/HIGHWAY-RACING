@@ -47,7 +47,10 @@ try {
   }
   if (visible < pixels * 0.08) throw new Error("3D canvas appears mostly black");
   if (changed < pixels * 0.003) throw new Error("3D scene did not visibly move after acceleration");
-  await page.locator("#pause-button").click();\n  await page.waitForSelector("#pause-layer:not(.hidden)");\n  await page.locator("#resume-button").click();\n  if (errors.length) throw new Error("Browser JavaScript errors: " + errors.join(" | "));
+  await page.locator("#pause-button").click();
+  await page.waitForSelector("#pause-layer:not(.hidden)");
+  await page.locator("#resume-button").click();
+  if (errors.length) throw new Error("Browser JavaScript errors: " + errors.join(" | "));
   console.log(JSON.stringify({ result: "PASS", speedKmh: speed, changedPixels: changed, visiblePixels: visible }));
 } finally {
   await browser.close();
