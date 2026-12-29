@@ -18,7 +18,7 @@ const gearReadout = document.querySelector("#gear-value");
 const clock = new THREE.Clock();
 const vehiclePhysics = new VehiclePhysics();
 
-let renderer, scene, camera, car, wheels = [], frontWheels = [], wheelBaseY = [], roadGroup, carBody, sunLight, hemiLight, weatherSystem, headlampLights=[], roadSurfaceMaterial=null;
+let renderer, scene, camera, car, wheels = [], frontWheels = [], wheelBaseY = [], roadGroup, carBody, sunLight, hemiLight, weatherSystem, headlampLights=[], roadSurfaceMaterial=null, cityWindowMaterial=null;
 let selectedTime="day", selectedWeather="clear", headlampsOn=true, cockpitView=false, hornNodes=null;
 const trafficCars = [];
 let driving = false, paused = false, speed = 0, distance = 0;
@@ -161,7 +161,7 @@ function addRoad() {
     }
   }
   const buildingMats=[0x263b4b,0x1d3040,0x314657,0x263342].map(c=>mat(c,.82,.12));
-  const windowMat=new THREE.MeshStandardMaterial({color:0x8aa8b7,emissive:0x4b829e,emissiveIntensity:.35,roughness:.42});
+  const windowMat=new THREE.MeshStandardMaterial({color:0x8aa8b7,emissive:0x4b829e,emissiveIntensity:.35,roughness:.42});\n  cityWindowMaterial=windowMat;
   const treeMat=mat(0x1d4937,.9,0), trunkMat=mat(0x584632,.95,0);
   for(let i=0;i<110;i++){
     const z=-i*19-15;
@@ -384,7 +384,7 @@ function init() {
   camera=new THREE.PerspectiveCamera(56,innerWidth/innerHeight,.1,2600);
   camera.position.set(0,5.5,10);
   renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:"high-performance"});
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
+  renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<700?1.15:1.5));
   renderer.setSize(innerWidth,innerHeight);
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -414,7 +414,7 @@ function resize(){
   if(!renderer)return;
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
   renderer.setSize(innerWidth,innerHeight);
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
+  renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<700?1.15:1.5));
 }
 function startDrive(mapId=activeMap){
   if(mapId!==activeMap) rebuildMap(mapId);
