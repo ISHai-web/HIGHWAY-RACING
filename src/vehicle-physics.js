@@ -87,7 +87,7 @@ export class VehiclePhysics {
     this.steering=damp(this.steering,targetSteer,steeringRate,dt);
     const maxRoadWheelAngle=.48/(1+velocity/38)+.018;
     const roadWheelAngle=-this.steering*maxRoadWheelAngle;
-    const grip=handbrake?.48:1.0;
+    const grip=handbrake ? .48 : 1.0;
     const maxLateralAcceleration=9.81*grip;
     const requestedYaw=velocity*Math.tan(roadWheelAngle)/this.wheelbase;
     const maxYaw=velocity>.5?maxLateralAcceleration/velocity:3.2;
