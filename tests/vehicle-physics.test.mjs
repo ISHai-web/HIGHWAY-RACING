@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { VehiclePhysics } from "../src/vehicle-physics.js";
+
+test("throttle builds speed and automatic gearbox changes up",()=>{
+  const car=new VehiclePhysics();
+  for(let i=0;i<900;i++)car.step(1/60,{throttle:true});
+  const state=car.snapshot();
+  assert.ok(state.kmh>80,"car should accelerate");
+  assert.ok(state.kmh<=240,"speed must respect limiter");
+  assert.ok(state.gear>=2,"automatic transmission should shift up");
+});
+test("coasting and braking reduce speed",()=>{
+  const car=new VehiclePhysics();
+  for(let i=0;i<480;i++)car.step(1/60,{throttle:true});
+  const before=car.speed;
+  for(let i=0;i<90;i++)car.step(1/60,{});
+  const coast=car.speed;
+  for(let i=0;i<60;i++)car.step(1/60,{brake:true});
+  assert.ok(coast<before,"coasting should lose speed to drag and rolling resistance");
+  assert.ok(car.speed<coast,"braking should slow the car further");
+});
+test("steering creates a stable turn and chassis weight transfer",()=>{
+  const car=new VehiclePhysics();
+  for(let i=0;i<600;i++)car.step(1/60,{throttle:true});
+  for(let i=0;i<120;i++)car.step(1/60,{throttle:true,steer:1});
+  const state=car.snapshot();
+  assert.ok(state.yawRate<0,"rightward input convention should produce signed yaw");
+  assert.ok(Math.abs(state.yawRate)<1.5,"yaw rate should remain bounded");
+  assert.ok(Math.abs(state.bodyRoll)>0,"cornering should roll the chassis");
+  assert.ok(state.suspension.some(v=>Math.abs(v)>0),"suspension should respond");
+});
+test("reset returns the vehicle to a stationary neutral state",()=>{
+  const car=new VehiclePhysics();
+  for(let i=0;i<180;i++)car.step(1/60,{throttle:true,steer:-1});
+  car.reset();
+  const state=car.snapshot();
+  assert.equal(state.speed,0);
+  assert.equal(state.yawRate,0);
+  assert.equal(state.gear,-1);
+  assert.ok(state.suspension.every(v=>v===0));
+});
