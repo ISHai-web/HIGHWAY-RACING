@@ -123,3 +123,34 @@ body.garage-open .vignette{display:none}
 .map-option,.map-select-actions button,.weather-controls select{position:relative;z-index:1;pointer-events:auto;touch-action:manipulation}
 .map-option{min-height:0}.map-select-actions{padding-bottom:4px}
 @media(max-width:700px){.map-select{align-items:flex-start;padding:calc(12px + env(safe-area-inset-top)) 10px calc(16px + env(safe-area-inset-bottom))}.map-select-card{margin:0 auto;min-height:min-content;padding:16px}.map-select-card h2{margin-bottom:14px}.map-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.map-art{height:76px}.map-option{padding:8px;gap:6px}.map-option strong{font-size:9px;letter-spacing:.7px}.map-option small{font-size:8px}.weather-controls{gap:8px}.weather-controls label{font-size:8px}.map-select-actions{margin-top:14px}}
+
+
+/* Final mobile map picker: use a real block scroll container instead of a flex
+   viewport so Android touch scrolling works reliably at short screen heights. */
+#map-select:not(.hidden){
+  display:block;
+  height:100%;
+  min-height:100%;
+  overflow-x:hidden;
+  overflow-y:scroll;
+  overscroll-behavior-y:contain;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y;
+  padding:calc(14px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom));
+}
+#map-select .map-select-card{
+  width:min(760px,100%);
+  min-height:min-content;
+  margin:0 auto;
+  pointer-events:auto;
+}
+#map-select .map-options,
+#map-select .weather-controls,
+#map-select .map-select-actions{position:relative;pointer-events:auto}
+#map-select .map-option,
+#map-select select,
+#map-select button{touch-action:manipulation}
+@media(max-width:700px){
+  #map-select:not(.hidden){padding:calc(10px + env(safe-area-inset-top)) 10px calc(24px + env(safe-area-inset-bottom))}
+  #map-select .map-select-card{padding:16px;margin:0 auto 8px}
+}
