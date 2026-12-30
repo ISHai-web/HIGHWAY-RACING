@@ -1,5 +1,5 @@
-const CACHE_NAME="highway-racing-shell-v25";
-const APP_FILES=["./","./index.html","./manifest.json","./src/main.js?v=24","./src/garage.js","./src/environment.js","./src/vehicle-physics.js","./src/game-settings.js","./src/traffic-ai.js","./src/road-surface.js","./src/styles.css?v=11","./assets/icon.svg"];
+const CACHE_NAME="highway-racing-shell-v26";
+const APP_FILES=["./","./index.html","./manifest.json","./src/main.js?v=24","./src/garage.js","./src/environment.js","./src/vehicle-physics.js","./src/game-settings.js","./src/traffic-ai.js","./src/road-surface.js","./src/styles.css?v=12","./assets/icon.svg"];
 const THREE_URL="https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js";
 const OPTIONAL_ASSETS=[
   "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/loaders/GLTFLoader.js",
